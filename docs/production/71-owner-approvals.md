@@ -69,7 +69,7 @@ above:
 | Decision | Approved value |
 |---|---|
 | Prompt and input policy | `sandbox-ai-input-v3`: `managed-ai-interviewer-v1` asks mock-interview follow-ups, `managed-ai-examiner-v3` grades practice answers and whole interviews, and `managed-ai-project-v3` reviews projects; tutor stays v2. Server-side quote verification and the input and output bounds are unchanged. Snapshots retained under v1 or v2 are refused for reconciliation, never reinterpreted. |
-| Consent | The same notice, acknowledged **once per mock interview at setup** for its follow-ups and its single grade, instead of on every turn. Practice feedback and project review still ask on each request. |
+| Consent | Acknowledged **once per mock interview at setup** for its follow-ups and its single grade, instead of on every turn. Practice feedback and project review still ask on each request. The notice now names both purposes: "Your saved answers, the exercise and its rubric are sent to Azure OpenAI (gpt-6.1-sol, Global Standard) to ask follow-up questions and to grade your work." The rest of the notice is unchanged. |
 | Allowance | `sandbox-ai-usage-v2`: 200 units a month, with weights of 1 for tutor, feedback and mock calls and 2 for projects. A three-turn interview costs 3 units, down from 6. Global ceilings (US$2 a day, US$20 a month), concurrency and queue age are unchanged. Windows opened under v1 keep their limits until they end. |
 
 A dispatch with no possible outcome after ten minutes is now settled at its

@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, Clock3, Code2, Download, History, Lightbulb, LockKeyhole, Maximize2, Network, Pause, Play, Plus, Save, Search, Send, Sparkles, Trash2, Volume2, X } from 'lucide-react';
+import { awaitingGrade } from '../../shared/interview';
 import { soonestTarget } from '../../shared/preparation';
 import { AssessmentReport, RatingBadge } from '../components/MockAssessment';
 import { useEffect, useRef, useState } from 'react';
@@ -66,7 +67,7 @@ export function PracticeHistory({track}:{track?:string}) {
   ].filter(e=>problems.some(p=>p.id===e.problemId)).sort((a,b)=>b.when.localeCompare(a.when));
   return <section className="history-section"><div className="section-heading"><h2>{track?'Practice history':'Your history'}</h2><Badge>{entries.length} {entries.length === 1 ? 'session' : 'sessions'}</Badge></div>{!entries.length?<Empty title="Room for your first attempt" description="Mock interviews and practice attempts appear here, newest first."><Link className="button small" to="/premium/mock?mode=exam">Take a mock interview <ArrowRight size={14}/></Link></Empty>:<div className="history-list">{entries.map(e=>{const p=problems.find(p=>p.id===e.problemId)!;
     const icon=<IconTile icon={p.track==='system-design'?Network:p.track==='ml-system-design'?Lightbulb:p.track==='behavioral'?BookOpen:Code2} small/>;
-    if(e.kind==='mock'){const m=e.mock;return <Link className="history-row" to={`/premium/mock/${m.id}`} key={`mock-${m.id}`}>{icon}<div><strong>{p.title}</strong><span>Mock interview{m.exam?' · exam conditions':''} · {m.company} · {m.level} · {new Date(e.when).toLocaleDateString()}</span></div>{m.assessment?<RatingBadge rating={m.assessment.verdict}/>:<Badge tone={m.completedAt?'green':''}>{m.completedAt?'Completed':`Turn ${m.turns.length+1} of ${m.length}`}</Badge>}<ArrowRight size={17}/></Link>;}
+    if(e.kind==='mock'){const m=e.mock;return <Link className="history-row" to={`/premium/mock/${m.id}`} key={`mock-${m.id}`}>{icon}<div><strong>{p.title}</strong><span>Mock interview{m.exam?' · exam conditions':''} · {m.company} · {m.level} · {new Date(e.when).toLocaleDateString()}</span></div>{m.assessment?<RatingBadge rating={m.assessment.verdict}/>:<Badge tone={m.completedAt&&!awaitingGrade(m)?'green':''}>{awaitingGrade(m)?'Awaiting grade':m.completedAt?'Completed':`Turn ${m.turns.length+1} of ${m.length}`}</Badge>}<ArrowRight size={17}/></Link>;}
     const a=e.attempt;return <Link className="history-row" to={`/practice/${p.track}/${p.id}?attempt=${a.id}`} key={`practice-${a.id}`}>{icon}<div><strong>{p.title}</strong><span>Practice · {practiceLabels[p.track]} · {a.level} · {new Date(a.updatedAt).toLocaleDateString()}</span></div>{a.feedback?.assessment?<RatingBadge rating={a.feedback.assessment.verdict}/>:<Badge tone={a.completed?'green':''}>{a.feedback?`${a.feedback.score}/100`:'Draft'}</Badge>}<ArrowRight size={17}/></Link>;})}</div>}</section>;
 }
 
