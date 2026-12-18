@@ -149,7 +149,7 @@ function mergeJudged(rubric: Rubric, level: Level, assessments: Assessment[]): A
  * Everything the candidate said and drew in an interview: every answer plus
  * the final whiteboard. The examiner's quotes are verified against this text.
  */
-export function transcriptEvidenceText(session: Pick<MockSession, 'turns' | 'board'>) {
+export function transcriptEvidenceText(session: { turns: Pick<MockSession['turns'][number], 'answer' | 'board'>[]; board?: Whiteboard }) {
   return mockEvidenceText(session.turns.map(turn => turn.answer).join('\n'), session.turns.at(-1)?.board ?? session.board);
 }
 

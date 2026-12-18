@@ -143,6 +143,7 @@ test('Azure transport pins deployment, auth, output bounds, validated JSON and m
   assert.equal(captured?.apiKey, 'fixture-key');
   assert.equal(captured?.url, '/openai/deployments/fixture-deployment/chat/completions?api-version=2025-04-01-preview');
   assert.equal((captured?.body as { max_completion_tokens: number }).max_completion_tokens, 4000);
+  assert.deepEqual((captured?.body as { response_format: unknown }).response_format, { type: 'json_object' });
   assert.equal('model' in (captured?.body as object), false);
 });
 

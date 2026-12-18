@@ -105,6 +105,8 @@ export class ManagedAiProvider {
     const envelope = inputEnvelopeSchema.parse(input);
     const body = {
       max_completion_tokens: this.config.maxCompletionTokens,
+      // Every prompt asks for one JSON object; JSON mode makes malformed output rarer.
+      response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: envelope.prompt.text },
         { role: 'user', content: encodePayload({ source: envelope.source, data: envelope.data }, 131072) },

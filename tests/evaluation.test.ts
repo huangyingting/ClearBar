@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { assessEvidence } from '../shared/assessment';
 import { problems } from '../shared/catalog';
-import { goldenCases } from '../shared/evaluation/golden-set';
-import { agreement, evaluateJudge } from '../shared/evaluation/metrics';
+import { caseText, goldenCases } from '../shared/evaluation/golden-set';
+import { agreement, consistency, evaluateJudge } from '../shared/evaluation/metrics';
 import { evaluationReport } from '../shared/evaluation/report';
 import { rubricFor } from '../shared/rubrics';
 import { managedAiPrompts } from '../server/ai/config';
@@ -25,11 +25,24 @@ test('every golden case labels exactly its rubric dimensions on a real exercise'
     const problem = problems.find(candidate => candidate.id === item.problemId);
     assert.ok(problem, item.id);
     assert.deepEqual(Object.keys(item.labels).sort(), rubricFor(problem.track).dimensions.map(d => d.id).sort(), item.id);
+    assert.ok(!!item.answer !== !!item.turns?.length, `${item.id} is either one answer or a whole interview`);
   }
+  assert.ok(goldenCases.filter(item => item.turns).length >= 3, 'Whole interviews are graded as production grades them.');
+});
+
+test('consistency counts rating and verdict changes between runs of the same answers', () => {
+  const problem = problems.find(p => p.id === 'short-links')!;
+  const strong = assessEvidence(problem, 'Senior', 'First, I assume 10k reads per second. The API is POST /links and a table stores codes behind a cache.');
+  const changed = { ...strong, verdict: 'above' as const, dimensions: strong.dimensions.map((d, i) => i === 0 ? { ...d, rating: 'insufficient' as const } : d) };
+  const stable = consistency([{ a: strong }, { a: strong }, { a: strong }]);
+  assert.deepEqual(stable, { runs: 3, ratingChanges: 0, verdictChanges: 0, wideChanges: 0 });
+  const unstable = consistency([{ a: strong }, { a: changed }]);
+  assert.equal(unstable.ratingChanges, 0.25);
+  assert.equal(unstable.verdictChanges, strong.verdict === 'above' ? 0 : 1);
 });
 
 test('the published local judge evaluation is current; rubric or assessor changes require regenerating it', () => {
-  const local = evaluateJudge(goldenCases, Object.fromEntries(goldenCases.map(item => [item.id, assessEvidence(problems.find(p => p.id === item.problemId)!, item.level, item.answer)])));
+  const local = evaluateJudge(goldenCases, Object.fromEntries(goldenCases.map(item => [item.id, assessEvidence(problems.find(p => p.id === item.problemId)!, item.level, caseText(item))])));
   assert.deepEqual(local, evaluationReport.local, 'Run npm run eval:judges and review the agreement change.');
   assert.equal(evaluationReport.goldenSet.cases, goldenCases.length);
 });
@@ -39,4 +52,5 @@ test('the published AI examiner evaluation measured the current examiner prompt;
   assert.equal(evaluationReport.ai.prompt, managedAiPrompts.examiner.version);
   assert.equal(evaluationReport.ai.promptHash, digest(managedAiPrompts.examiner.text), 'The examiner prompt changed after its evaluation; re-measure it.');
   assert.equal(evaluationReport.ai.evaluation.cases, goldenCases.length);
+  assert.ok(evaluationReport.ai.consistency && evaluationReport.ai.consistency.runs >= 3, 'Measure consistency with npm run eval:judges -- --ai --repeat 3.');
 });

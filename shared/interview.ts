@@ -2,7 +2,7 @@ import { assessEvidence, mockEvidenceText, rankDimensions, whiteboardText } from
 import { assessAnswer } from './domain';
 import { examTurnFields, mockTurnProblem } from './premium';
 import { rubricBrief, rubricFor } from './rubrics';
-import type { Feedback, MockSession, PracticeProblem, Problem } from './types';
+import type { Attempt, Feedback, MockSession, MockTurn, PracticeProblem, Problem } from './types';
 
 /**
  * The two managed AI calls of a mock interview. Between turns, an interviewer
@@ -18,7 +18,10 @@ export function exerciseBrief(problem: Problem): PracticeProblem {
   return value;
 }
 
-function transcript(session: Pick<MockSession, 'turns'>) {
+/** The parts of an interview the examiner sees: no grades, timings or integrity counts. */
+export type InterviewTranscript = Pick<MockSession, 'level' | 'company' | 'board'> & { turns: Pick<MockTurn, 'question' | 'answer' | 'board'>[] };
+
+function transcript(session: Pick<InterviewTranscript, 'turns'>) {
   return session.turns.map(turn => ({ question: turn.question, answer: turn.answer }));
 }
 
@@ -40,13 +43,21 @@ export function followUpInput(problem: Problem, session: Pick<MockSession, 'leve
   };
 }
 
-export function gradeInput(problem: Problem, session: Pick<MockSession, 'level' | 'company' | 'turns' | 'board'>) {
+export function gradeInput(problem: Problem, session: InterviewTranscript) {
   const board = session.turns.at(-1)?.board ?? session.board;
   return {
     phase: 'grade' as const, exercise: exerciseBrief(problem), level: session.level, company: session.company,
     transcript: transcript(session), ...(board?.nodes.length ? { whiteboard: whiteboardText(board) } : {}),
     rubric: rubricBrief(rubricFor(problem.track), session.level),
   };
+}
+
+/** A single practice answer for the examiner, as practice feedback sends it. */
+export function practiceInput(problem: Problem, attempt: Pick<Attempt, 'level' | 'answer' | 'code' | 'nodes' | 'edges'>) {
+  return { exercise: exerciseBrief(problem), level: attempt.level, answer: attempt.answer, code: attempt.code,
+    nodes: attempt.nodes.map(node => ({ id: node.id, label: node.label })), edges: attempt.edges,
+    ...(attempt.nodes.length ? { whiteboard: whiteboardText(attempt) } : {}),
+    rubric: rubricBrief(rubricFor(problem.track), attempt.level) };
 }
 
 /** The local evidence check of one answer, saved with the turn whoever grades the interview. */

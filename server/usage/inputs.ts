@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { problems } from '../../shared/catalog';
 import { assessEvidence, attemptEvidenceText, projectEvidenceText, transcriptEvidenceText, verifyJudgedAssessment, whiteboardText } from '../../shared/assessment';
-import { exerciseBrief, followUpInput, gradeInput, recordMockTurn, type MockPhase } from '../../shared/interview';
+import { exerciseBrief, followUpInput, gradeInput, practiceInput, recordMockTurn, type MockPhase } from '../../shared/interview';
 import { aiCollaborationRubric, rubricBrief, rubricFor, type Rubric } from '../../shared/rubrics';
 import { emptyState } from '../../shared/domain';
 import { nextMockQuestion, projectPatch, sourcePathIssue, startExamTurn } from '../../shared/premium';
@@ -114,10 +114,7 @@ export class SandboxInputs {
         if ([attempt.answer, attempt.code, ...attempt.nodes.map(node => node.label)].join('\n').trim().length < 30) {
           throw new HttpError(400, 'Save at least 30 characters of explanation or code before preparing feedback.');
         }
-        data = { exercise: brief(problem), level: attempt.level, answer: attempt.answer, code: attempt.code,
-          nodes: attempt.nodes.map(node => ({ id: node.id, label: node.label })), edges: attempt.edges,
-          ...(attempt.nodes.length ? { whiteboard: whiteboardText(attempt) } : {}),
-          rubric: rubricBrief(rubricFor(problem.track), attempt.level) };
+        data = practiceInput(problem, attempt);
       } else {
         const mock = state.mocks[0];
         if (mock.completedAt) {

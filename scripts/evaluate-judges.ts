@@ -1,10 +1,11 @@
 import { writeFileSync } from 'node:fs';
-import { assessEvidence, verifyJudgedAssessment } from '../shared/assessment';
+import { assessEvidence, transcriptEvidenceText, verifyJudgedAssessment } from '../shared/assessment';
 import { problems } from '../shared/catalog';
-import { goldenCases, goldenSetProvenance, goldenSetVersion, type GoldenCase } from '../shared/evaluation/golden-set';
-import { evaluateJudge } from '../shared/evaluation/metrics';
+import { caseText, goldenCases, goldenSetProvenance, goldenSetVersion, type GoldenCase } from '../shared/evaluation/golden-set';
+import { consistency, evaluateJudge } from '../shared/evaluation/metrics';
 import { evaluationReport } from '../shared/evaluation/report';
-import { rubricBrief, rubricFor } from '../shared/rubrics';
+import { gradeInput, practiceInput } from '../shared/interview';
+import { rubricFor } from '../shared/rubrics';
 import type { Assessment } from '../shared/types';
 import { loadManagedAiConfig } from '../server/ai/config';
 import { ManagedAiProvider } from '../server/ai/provider';
@@ -12,9 +13,11 @@ import { digest, encodePayload } from '../server/jobs/schema';
 
 /**
  * Regenerates shared/evaluation/report.ts. The local judge is always
- * re-evaluated; `--ai` also runs every golden case through the configured
- * managed AI examiner (the exact v2 mock prompt and server-side quote
- * verification) and records the model revision it measured.
+ * re-evaluated. `--ai` also grades every golden case with the configured
+ * managed AI examiner, through the same input builders and server-side quote
+ * verification production uses: single answers as practice feedback, whole
+ * interviews as a completed mock interview. `--repeat N` grades every case N
+ * times to measure how stable the examiner is. Agreement uses the first run.
  */
 function problemFor(item: GoldenCase) {
   const problem = problems.find(candidate => candidate.id === item.problemId);
@@ -22,50 +25,55 @@ function problemFor(item: GoldenCase) {
   return problem;
 }
 
+const repeatFlag = process.argv.indexOf('--repeat');
+const repeats = repeatFlag > 0 ? Number(process.argv[repeatFlag + 1]) : 1;
+if (!Number.isInteger(repeats) || repeats < 1 || repeats > 5) throw new Error('--repeat takes 1 to 5 runs.');
+
 async function aiJudge() {
   const config = loadManagedAiConfig();
   if (!config) throw new Error('Configure managed AI (MANAGED_AI_* and AZURE_OPENAI_*) to evaluate the AI examiner.');
   const provider = new ManagedAiProvider(config.provider), prompt = config.input.prompts.mock;
   await provider.prepare();
-  const judged: Record<string, Assessment> = {};
+  const policyHash = digest(encodePayload(config.input, 131072));
+  const runs: Record<string, Assessment>[] = Array.from({ length: repeats }, () => ({}));
   let cost = 0;
-  const queue = [...goldenCases];
+  const queue = runs.flatMap((_, run) => goldenCases.map(item => ({ item, run })));
   await Promise.all(Array.from({ length: 3 }, async () => {
-    for (let item = queue.shift(); item; item = queue.shift()) {
-      const problem = problemFor(item), rubric = rubricFor(problem.track);
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      const { item, run } = next, problem = problemFor(item), rubric = rubricFor(problem.track);
+      const session = item.turns ? { level: item.level, company: 'Meta', turns: item.turns } : null;
+      const data = session ? gradeInput(problem, session) : practiceInput(problem, { level: item.level, answer: item.answer!, code: '', nodes: [], edges: [] });
       const result = await provider.evaluate({
-        authority: config.input.id, policyHash: digest(encodePayload(config.input, 131072)), model: config.input.model,
+        authority: config.input.id, policyHash, model: config.input.model,
         prompt: { ...prompt, hash: digest(prompt.text) },
-        source: { kind: 'mock', id: `golden-${item.id}`, revision: 0, hash: digest(item.answer), contentVersion: null },
-        data: { exercise: { title: problem.title, description: problem.description, requirements: problem.requirements }, level: item.level,
-          question: problem.description, answer: item.answer, turn: 0, previousResponses: [], rubric: rubricBrief(rubric, item.level) },
+        source: { kind: session ? 'mock' : 'feedback', id: `golden-${item.id}`, revision: 0, hash: digest(caseText(item)), contentVersion: null },
+        data,
       });
       cost += result.actualCostMicros;
       const output = result.result.output as { assessment?: { dimensions: Parameters<typeof verifyJudgedAssessment>[2] } };
-      judged[item.id] = verifyJudgedAssessment(rubric, item.level, output.assessment?.dimensions ?? [], item.answer);
-      process.stderr.write(`judged ${item.id}\n`);
+      runs[run][item.id] = verifyJudgedAssessment(rubric, item.level, output.assessment?.dimensions ?? [], session ? transcriptEvidenceText(session) : item.answer!);
+      process.stderr.write(`judged ${item.id} (run ${run + 1})\n`);
     }
   }));
-  return { evaluation: evaluateJudge(goldenCases, judged), model: config.input.model, prompt: prompt.version, promptHash: digest(prompt.text), costMicros: cost };
+  return { evaluation: evaluateJudge(goldenCases, runs[0]), ...(repeats > 1 ? { consistency: consistency(runs) } : {}),
+    model: config.input.model, prompt: prompt.version, promptHash: digest(prompt.text), costMicros: cost };
 }
 
-const local = evaluateJudge(goldenCases, Object.fromEntries(goldenCases.map(item => {
-  const problem = problemFor(item);
-  return [item.id, assessEvidence(problem, item.level, item.answer)];
-})));
+const local = evaluateJudge(goldenCases, Object.fromEntries(goldenCases.map(item => [item.id, assessEvidence(problemFor(item), item.level, caseText(item))])));
 const ai = process.argv.includes('--ai') ? { ...await aiJudge(), measuredAt: new Date().toISOString().slice(0, 10) } : evaluationReport.ai;
 const report = {
-  goldenSet: { version: goldenSetVersion, provenance: goldenSetProvenance, cases: goldenCases.length },
+  goldenSet: { version: goldenSetVersion, provenance: goldenSetProvenance, cases: goldenCases.length,
+    sessions: goldenCases.filter(item => item.turns).length },
   local,
   ai,
 };
 writeFileSync(new URL('../shared/evaluation/report.ts', import.meta.url), `// Generated by npm run eval:judges. Do not edit by hand.
-import type { JudgeEvaluation } from './metrics';
+import type { Consistency, JudgeEvaluation } from './metrics';
 
 export const evaluationReport: {
-  goldenSet: { version: string; provenance: string; cases: number };
+  goldenSet: { version: string; provenance: string; cases: number; sessions: number };
   local: JudgeEvaluation;
-  ai: (JudgeEvaluation extends infer E ? { evaluation: E; model: { id: string; revision: string }; prompt: string; promptHash: string; costMicros: number; measuredAt: string } : never) | null;
+  ai: { evaluation: JudgeEvaluation; consistency?: Consistency; model: { id: string; revision: string }; prompt: string; promptHash: string; costMicros: number; measuredAt: string } | null;
 } = ${JSON.stringify(report, null, 2)};
 `);
-console.log(JSON.stringify({ local: local.overall, localVerdict: local.verdict.exact, ai: ai ? { ...ai.evaluation.overall, verdict: ai.evaluation.verdict.exact } : null }));
+console.log(JSON.stringify({ local: local.overall, localVerdict: local.verdict.exact, ai: ai ? { ...ai.evaluation.overall, verdict: ai.evaluation.verdict.exact, consistency: 'consistency' in ai ? ai.consistency : null } : null }));

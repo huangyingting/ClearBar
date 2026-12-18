@@ -62,3 +62,31 @@ export function evaluateJudge(cases: GoldenCase[], judged: Record<string, Assess
     mismatches: pairs.filter(p => p.pair[0] !== p.pair[1]).map(p => ({ id: p.caseId, dimension: p.id, expected: p.pair[0], actual: p.pair[1] })),
   };
 }
+
+export interface Consistency {
+  runs: number;
+  /** Share of case dimensions whose rating differed between runs of the same answer. */
+  ratingChanges: number;
+  /** Share of cases whose overall verdict differed between runs. */
+  verdictChanges: number;
+  /** Share of case dimensions whose ratings spread more than one step apart. */
+  wideChanges: number;
+}
+
+/** How stable a judge is when it grades the same answers again. */
+export function consistency(runs: Record<string, Assessment>[]): Consistency {
+  const ids = Object.keys(runs[0] ?? {});
+  let dimensions = 0, changed = 0, wide = 0, verdictChanged = 0;
+  for (const id of ids) {
+    const graded = runs.map(run => run[id]);
+    if (new Set(graded.map(assessment => assessment.verdict)).size > 1) verdictChanged++;
+    for (const dimension of graded[0].dimensions) {
+      const ratings = graded.map(assessment => scale.indexOf(assessment.dimensions.find(d => d.id === dimension.id)!.rating));
+      dimensions++;
+      if (new Set(ratings).size > 1) changed++;
+      if (Math.max(...ratings) - Math.min(...ratings) > 1) wide++;
+    }
+  }
+  return { runs: runs.length, ratingChanges: round(dimensions ? changed / dimensions : 0), verdictChanges: round(ids.length ? verdictChanged / ids.length : 0),
+    wideChanges: round(dimensions ? wide / dimensions : 0) };
+}
