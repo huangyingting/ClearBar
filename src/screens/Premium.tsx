@@ -128,7 +128,7 @@ function MockSessionPage({ id }: { id: string }) {
     if (usesAi && !final) {
       let operationId: string | undefined;
       try {
-        operationId = (await request<ManagedAiReceipt>(`/api/mocks/${id}/respond`, { requestId: crypto.randomUUID(), revision: saved.revision, consent: 'sandbox-ai-usage-v1', acknowledged: true })).operationId;
+        operationId = (await request<ManagedAiReceipt>(`/api/mocks/${id}/respond`, { requestId: crypto.randomUUID(), revision: saved.revision, consent: data.capabilities.aiPolicy?.consent, acknowledged: true })).operationId;
         await waitForManagedAi(operationId, undefined, 30);
         await refresh(true);
         return;
@@ -191,7 +191,7 @@ function InterviewGrading({ session }: { session: MockSession }) {
     try {
       let operationId = fresh ? null : sessionStorage.getItem(key);
       if (!operationId) {
-        operationId = (await request<ManagedAiReceipt>(`/api/mocks/${session.id}/respond`, { requestId: crypto.randomUUID(), revision: session.revision, consent: 'sandbox-ai-usage-v1', acknowledged: true })).operationId;
+        operationId = (await request<ManagedAiReceipt>(`/api/mocks/${session.id}/respond`, { requestId: crypto.randomUUID(), revision: session.revision, consent: data.capabilities.aiPolicy?.consent, acknowledged: true })).operationId;
         sessionStorage.setItem(key, operationId);
       }
       await waitForManagedAi(operationId);

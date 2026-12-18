@@ -45,7 +45,7 @@ job ID or price. The separate positive finite integer cost ceiling is a trusted
 server argument, not client authority; this checkpoint does **not** calculate or
 attest provider pricing.
 
-The `sandbox-ai-usage-v1` acknowledgment is accounting consent only. Neither it,
+The current usage-policy acknowledgment (`sandbox-ai-usage-v2`) is accounting consent only. Neither it,
 an owned snapshot nor a prepared envelope establishes reviewed provider/privacy
 consent. Never put learner input, contact information or credentials in actor/
 reason evidence or native job metadata.

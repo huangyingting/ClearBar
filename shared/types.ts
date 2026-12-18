@@ -607,7 +607,7 @@ export interface Bootstrap {
   capabilities: {
     access?: AccessView;
     billing?: { mode: 'sandbox'; checkout: boolean };
-    aiPolicy?: { model: string; notice: string; consent: 'sandbox-ai-usage-v1'; monthlyUnits: number };
+    aiPolicy?: { model: string; notice: string; consent: string; monthlyUnits: number };
     ai: boolean;
     commerce: 'disabled';
     community: 'managed' | 'read-only';

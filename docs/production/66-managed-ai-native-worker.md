@@ -31,8 +31,11 @@ a key, endpoint credential, learner input or private evidence.
 
 The reviewed private-beta manifest is versioned in code:
 
-- 100 weighted units per original paid calendar month;
-- weights of 1 tutor, 2 feedback, 2 mock and 3 project units;
+- 200 weighted units per original paid calendar month (`sandbox-ai-usage-v2`,
+  2026-12-18; `v1` allowed 100);
+- weights of 1 tutor, 1 feedback, 1 mock and 2 project units (`v1`: 1/2/2/3),
+  where a mock interview makes one interviewer call per follow-up and one
+  examiner call per grade;
 - USD 2 daily and USD 20 monthly provider-cost ceilings;
 - two global and one per-owner unresolved calls;
 - a five-minute original queue-admission window;
@@ -126,7 +129,8 @@ Handlers. Managed admission requires:
 - an active Auth.js database session and current `pro-v1` grant;
 - exact session-bound CSRF for enqueue and cancellation;
 - a fresh UUID request key, the exact saved source revision and literal
-  `sandbox-ai-usage-v1` consent;
+  current-policy consent (`sandbox-ai-usage-v2`, taken from the bootstrap
+  capability rather than hard-coded in the browser);
 - an explicitly checked inline data-use notice before browser submission;
 - the account-scoped `ai` abuse budget introduced by migration 40.
 

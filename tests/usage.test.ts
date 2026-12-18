@@ -5,7 +5,7 @@ import { SandboxUsage, SandboxInputs, sandboxUsagePolicy, sandboxInputPolicy,
   type ReservationRequest, type UsagePolicy, type InputRequest, type InputPolicy } from '../server/usage';
 import { Entitlements, type GrantRequest } from '../server/entitlements';
 import { HttpError } from '../server/http-error';
-import { digest } from '../server/jobs/schema';
+import { digest, encodePayload } from '../server/jobs/schema';
 import { DurableJobs, TerminalJobFailure, LostJobClaim, migrateJobs } from '../server/jobs';
 import { openIdentityFixture } from './fixtures/identity';
 import { monthlyUsageWindow } from '../server/usage/calendar';
@@ -969,4 +969,34 @@ test('private deletion triggers pin the controlled application search path and q
     assert.equal((await f.db.prepare(`SELECT payload FROM "${f.schema}".ai_input_snapshots`).get())?.payload, null);
   });
   assert.equal((await f.db.prepare('SELECT state FROM ai_usage_reservations').get())?.state, 'reserved');
+});
+
+test('records under the retired v1 usage policy stay valid, and an open v1 window keeps its limits until it ends', async t => {
+  const f = await fixture(t);
+  const first = await f.usage.reserve(f.request());
+  // Recreate production as it stood before v2: the window, budgets and reservation recorded under v1, whose tutor weight was 2.
+  const v1 = { ...policy, id: 'sandbox-ai-usage-v1', monthlyUnits: 6, costs: { ...policy.costs, tutor: 2 } };
+  const payload = encodePayload(v1), hash = digest(payload);
+  const request = JSON.parse(String((await f.db.prepare('SELECT request_payload FROM ai_usage_reservations WHERE id=?').get(first.id))?.request_payload));
+  await f.db.prepare('INSERT INTO ai_usage_policies(id,payload,request_hash) VALUES(?,?,?)').run(v1.id, payload, hash);
+  await f.db.prepare('UPDATE ai_usage_windows SET policy_id=?,unit_limit=6,reserved=2').run(v1.id);
+  await f.db.prepare('UPDATE ai_usage_cost_budgets SET policy_id=?').run(v1.id);
+  await f.db.prepare('UPDATE ai_usage_reservations SET policy_id=?,units=2,request_hash=? WHERE id=?')
+    .run(v1.id, digest(encodePayload({ request, policyHash: hash })), first.id);
+
+  const usage = await SandboxUsage.open(f.db, policy);
+  assert.deepEqual(await usage.reserve(request), { id: first.id, state: 'reserved' }, 'A retried v1 request stays idempotent.');
+  await assert.rejects(usage.reserve({ ...f.request(), consent: v1.id } as ReservationRequest), status(400));
+  const second = await usage.reserve(f.request());
+  assert.deepEqual(await f.db.prepare('SELECT policy_id,units FROM ai_usage_reservations WHERE id=?').get(second.id), { policy_id: v1.id, units: 2 });
+  await usage.release(f.owner, first.id, { actualCostMicros: 0, evidence: proof });
+  await usage.markDispatched(f.owner, second.id, proof);
+  await usage.complete(f.owner, second.id, { resultHash: digest('fixture result'), actualCostMicros: 4, evidence: proof }, async () => {});
+  assert.deepEqual(await f.db.prepare('SELECT policy_id,unit_limit,reserved,consumed FROM ai_usage_windows').get(), { policy_id: v1.id, unit_limit: 6, reserved: 0, consumed: 2 });
+
+  const other = await otherOwner(f);
+  const fresh = await usage.reserve({ ...f.request(), owner: other.owner, authEpoch: other.epoch });
+  assert.deepEqual(await f.db.prepare('SELECT policy_id,units FROM ai_usage_reservations WHERE id=?').get(fresh.id), { policy_id: sandboxUsagePolicy, units: 1 });
+  assert.equal((await f.db.prepare('SELECT unit_limit FROM ai_usage_windows WHERE owner_ref=?').get(other.owner))?.unit_limit, policy.monthlyUnits);
+  await assert.rejects(SandboxUsage.open(f.db, { ...policy, monthlyUnits: 7 }), status(409), 'The current policy is still immutable.');
 });

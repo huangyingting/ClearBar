@@ -60,6 +60,25 @@ record.
 **Owner follow-ups:** consider restricting network access to the VM's egress
 address; re-enabling content filters is optional for this use case.
 
+### Amendment of 2026-12-18: the core interview loop
+
+The owner approved the core-loop changes in [#70](https://github.com/huangyingting/HelloInterview/issues/70)
+in the working session of 2026-12-18. They replace three values in the table
+above:
+
+| Decision | Approved value |
+|---|---|
+| Prompt and input policy | `sandbox-ai-input-v3`: `managed-ai-interviewer-v1` asks mock-interview follow-ups, `managed-ai-examiner-v3` grades practice answers and whole interviews, and `managed-ai-project-v3` reviews projects; tutor stays v2. Server-side quote verification and the input and output bounds are unchanged. Snapshots retained under v1 or v2 are refused for reconciliation, never reinterpreted. |
+| Consent | The same notice, acknowledged **once per mock interview at setup** for its follow-ups and its single grade, instead of on every turn. Practice feedback and project review still ask on each request. |
+| Allowance | `sandbox-ai-usage-v2`: 200 units a month, with weights of 1 for tutor, feedback and mock calls and 2 for projects. A three-turn interview costs 3 units, down from 6. Global ceilings (US$2 a day, US$20 a month), concurrency and queue age are unchanged. Windows opened under v1 keep their limits until they end. |
+
+A dispatch with no possible outcome after ten minutes is now settled at its
+cost ceiling, so it no longer blocks a member
+([#72](https://github.com/huangyingting/HelloInterview/issues/72)). With the
+higher allowance, the US$20 monthly ceiling is the binding limit, at about
+300 three-turn interviews a month across all members. Raising it is a
+separate owner decision.
+
 ## Community and peer practice (#12)
 
 | Decision | Approved value |

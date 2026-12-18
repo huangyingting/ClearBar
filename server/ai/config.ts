@@ -181,8 +181,8 @@ export function loadManagedAiConfig(env: Readonly<Record<string, string | undefi
   );
   const usage: UsagePolicy = {
     id: sandboxUsagePolicy,
-    monthlyUnits: 100,
-    costs: { tutor: 1, feedback: 2, mock: 2, project: 3 },
+    monthlyUnits: 200,
+    costs: { tutor: 1, feedback: 1, mock: 1, project: 2 },
     dailyCostMicros: 2_000_000,
     monthlyCostMicros: 20_000_000,
     globalConcurrency: 2,

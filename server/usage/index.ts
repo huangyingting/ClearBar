@@ -6,8 +6,8 @@ import { HttpError } from '../http-error';
 import { digest, encodePayload, readOperation, requestDigest, type Operation, type OperationRequest } from '../jobs/schema';
 import { monthlyUsageWindow, utcCostWindows } from './calendar';
 import { amount, budgetRowSchema, completionSchema, evidenceSchema, instant, releaseSchema,
-  reservationRequestSchema, reservationRowSchema, usagePolicySchema, windowRowSchema,
-  sandboxUsagePolicy, type ReservationRequest, type ReservationRow, type UsagePolicy } from './schema';
+  reservationRequestSchema, reservationRowSchema, retainedUsagePolicySchema, usagePolicyIdSchema, usagePolicySchema, windowRowSchema,
+  type ReservationRequest, type ReservationRow, type RetainedUsagePolicy, type UsagePolicy } from './schema';
 export { sandboxUsagePolicy, type ReservationRequest, type UsagePolicy } from './schema';
 export { SandboxInputs } from './inputs';
 export { sandboxInputPolicy, type InputPolicy, type InputRequest } from './schema';
@@ -23,6 +23,8 @@ const bindingSchema = z.object({ reservation_id: z.uuid(), owner_ref: z.uuid(), 
   generation: z.literal(0), created_at: z.date() });
 
 export class SandboxUsage {
+  /** Every retained policy by ID: the current one for new windows and budgets, earlier ones for what was recorded under them. */
+  private readonly retained = new Map<string, { policy: RetainedUsagePolicy; hash: string }>();
   private constructor(private readonly db: Database, private readonly policy: UsagePolicy, private readonly policyHash: string) {}
   static async open(db: Database, input: UsagePolicy) {
     const policy = usagePolicySchema.parse(input), payload = encodePayload(policy), hash = digest(payload);
@@ -33,8 +35,21 @@ export class SandboxUsage {
       await db.prepare('INSERT INTO ai_usage_policies(id,payload,request_hash) VALUES(?,?,?) ON CONFLICT(id) DO NOTHING')
         .run(policy.id, payload, hash);
       await usage.assertPolicy();
+      for (const row of await db.prepare('SELECT id,payload,request_hash FROM ai_usage_policies ORDER BY id').all()) {
+        const text = z.string().parse(row.payload), retained = retainedUsagePolicySchema.parse(JSON.parse(text));
+        if (retained.id !== row.id || digest(text) !== row.request_hash || encodePayload(retained) !== text) {
+          throw new HttpError(409, 'A retained sandbox usage policy no longer matches its fingerprint.');
+        }
+        usage.retained.set(retained.id, { policy: retained, hash: digest(text) });
+      }
     });
     return usage;
+  }
+  /** The policy a window, budget or reservation was recorded under; its limits are never replaced. */
+  private policyOf(id: string) {
+    const retained = this.retained.get(usagePolicyIdSchema.parse(id));
+    if (!retained) throw new HttpError(409, 'A sandbox usage record names a policy that is not retained.');
+    return retained;
   }
   private async lockGlobal() {
     await this.db.prepare('SELECT pg_advisory_xact_lock(hashtextextended(?,0))').get('sandbox-ai-usage');
@@ -101,7 +116,8 @@ export class SandboxUsage {
       .run(id, owner, lineage.id, this.policy.id, interval.startsAt, interval.endsAt, this.policy.monthlyUnits);
     const row = windowRowSchema.parse(await this.db.prepare('SELECT * FROM ai_usage_windows WHERE lineage_id=? AND starts_at=? FOR UPDATE')
       .get(lineage.id, interval.startsAt));
-    if (row.owner_ref !== owner || row.policy_id !== this.policy.id || row.ends_at !== interval.endsAt || row.unit_limit !== this.policy.monthlyUnits) {
+    // A window opened under an earlier policy keeps that policy's limits until it ends; balances are never reset.
+    if (row.owner_ref !== owner || row.ends_at !== interval.endsAt || row.unit_limit !== this.policyOf(row.policy_id).policy.monthlyUnits) {
       throw new HttpError(409, 'The retained allowance window conflicts with its original policy or anchor.');
     }
     return { row, now };
@@ -114,9 +130,10 @@ export class SandboxUsage {
     const raw = await this.db.prepare('SELECT * FROM ai_usage_reservations WHERE owner_ref=? AND id=? FOR UPDATE').get(owner, z.uuid().parse(id));
     if (!raw) throw new HttpError(404, 'Owned sandbox usage reservation not found.');
     const row = reservationRowSchema.parse(raw), request = reservationRequestSchema.parse(JSON.parse(row.request_payload));
-    if (row.owner_ref !== request.owner || row.request_key !== request.key || row.units !== this.policy.costs[request.kind] ||
-      row.cost_ceiling !== request.costCeilingMicros || row.policy_id !== this.policy.id ||
-      row.request_hash !== digest(encodePayload({ request, policyHash: this.policyHash }))) {
+    const recorded = this.policyOf(row.policy_id);
+    if (row.owner_ref !== request.owner || row.request_key !== request.key || row.units !== recorded.policy.costs[request.kind] ||
+      row.cost_ceiling !== request.costCeilingMicros ||
+      row.request_hash !== digest(encodePayload({ request, policyHash: recorded.hash }))) {
       throw new HttpError(409, 'The immutable sandbox reservation conflicts with its retained request.');
     }
     return { row, request };
@@ -135,7 +152,7 @@ export class SandboxUsage {
     const totals = totalSchema.parse(await this.db.prepare(`SELECT
       coalesce(sum(units) FILTER(WHERE state IN ('reserved','dispatched','unknown')),0) AS reserved,
       coalesce(sum(units) FILTER(WHERE state='consumed'),0) AS consumed FROM ai_usage_reservations WHERE window_id=?`).get(window.id));
-    if (window.policy_id !== this.policy.id || window.unit_limit !== this.policy.monthlyUnits ||
+    if (window.policy_id !== row.policy_id || window.unit_limit !== this.policyOf(window.policy_id).policy.monthlyUnits ||
       window.starts_at !== interval.startsAt || window.ends_at !== interval.endsAt ||
       totals.reserved !== window.reserved || totals.consumed !== window.consumed) throw new HttpError(409, 'Allowance balance requires reconciliation.');
     const links = await this.db.prepare('SELECT * FROM ai_usage_budget_links WHERE reservation_id=? ORDER BY kind').all(row.id);
@@ -150,8 +167,9 @@ export class SandboxUsage {
         coalesce(sum(r.actual_cost) FILTER(WHERE r.state IN ('consumed','released')),0) AS consumed
         FROM ai_usage_budget_links l JOIN ai_usage_reservations r ON r.id=l.reservation_id WHERE l.kind=? AND l.starts_at=?`)
         .get(budget.kind, budget.starts_at));
-      if (budget.policy_id !== this.policy.id || budget.starts_at !== captured?.startsAt || budget.ends_at !== captured?.endsAt ||
-        budget.cost_limit !== (budget.kind === 'day' ? this.policy.dailyCostMicros : this.policy.monthlyCostMicros) ||
+      const limits = this.policyOf(budget.policy_id).policy;
+      if (budget.starts_at !== captured?.startsAt || budget.ends_at !== captured?.endsAt ||
+        budget.cost_limit !== (budget.kind === 'day' ? limits.dailyCostMicros : limits.monthlyCostMicros) ||
         sums.reserved !== budget.reserved || sums.consumed !== budget.consumed) throw new HttpError(409, 'Captured provider cost balance requires reconciliation.');
       budgets.push(budget);
     }
@@ -160,7 +178,7 @@ export class SandboxUsage {
   private jobRequest(row: ReservationRow): OperationRequest {
     return { principal: { type: 'user', id: row.owner_ref }, kind: 'ai.evaluate', key: `usage:${row.request_key}`,
       resource: `usage:${row.id}`, retryMode: 'reconcile',
-      payload: { reservationId: row.id, authority: this.policy.id, requestHash: row.request_hash } };
+      payload: { reservationId: row.id, authority: row.policy_id, requestHash: row.request_hash } };
   }
   private async binding(row: ReservationRow, required = false) {
     const raw = await this.db.prepare('SELECT * FROM ai_usage_operations WHERE reservation_id=?').get(row.id);
@@ -191,7 +209,7 @@ export class SandboxUsage {
     }
     const payload = z.strictObject({
       reservationId: z.uuid(),
-      authority: z.literal(sandboxUsagePolicy),
+      authority: usagePolicyIdSchema,
       requestHash: z.string().regex(/^[a-f0-9]{64}$/),
     }).parse(operation.payload);
     const { row, request } = await this.reservation(operation.principal.id, payload.reservationId);
@@ -401,18 +419,23 @@ export class SandboxUsage {
     });
   }
   async reserve(input: ReservationRequest) {
-    const request = reservationRequestSchema.parse(input), hash = digest(encodePayload({ request, policyHash: this.policyHash }));
+    const request = reservationRequestSchema.parse(input);
     return this.db.transaction(async () => {
       await this.lockOwner(request.owner, request.authEpoch);
-      const existing = await this.db.prepare('SELECT id,request_hash FROM ai_usage_reservations WHERE owner_ref=? AND request_key=?').get(request.owner, request.key);
+      const existing = await this.db.prepare('SELECT id,request_hash,policy_id FROM ai_usage_reservations WHERE owner_ref=? AND request_key=?').get(request.owner, request.key);
       if (existing) {
-        if (existing.request_hash !== hash) throw new HttpError(409, 'This usage key already belongs to a different immutable input or consent.');
+        if (existing.request_hash !== digest(encodePayload({ request, policyHash: this.policyOf(String(existing.policy_id)).hash }))) {
+          throw new HttpError(409, 'This usage key already belongs to a different immutable input or consent.');
+        }
         const { row } = await this.reservation(request.owner, z.uuid().parse(existing.id));
         if (row.user_id !== request.owner) throw new HttpError(409, 'Retired usage authority cannot be adopted by a replacement account.');
         await this.integrity(row); await this.binding(row);
         return { id: row.id, state: row.state };
       }
-      const { row: window, now } = await this.window(request.owner), units = this.policy.costs[request.kind];
+      if (request.consent !== this.policy.id) throw new HttpError(400, 'Acknowledge the current sandbox usage policy for new requests.');
+      // A request is charged under its allowance window's policy, which may be an earlier one until that window ends.
+      const { row: window, now } = await this.window(request.owner), charged = this.policyOf(window.policy_id);
+      const units = charged.policy.costs[request.kind], hash = digest(encodePayload({ request, policyHash: charged.hash }));
       if (window.consumed + window.reserved + units > window.unit_limit) throw new HttpError(429, 'The monthly sandbox allowance is exhausted; no replacement window was created.');
       const budgets = utcCostWindows(now);
       for (const budget of budgets) {
@@ -420,14 +443,17 @@ export class SandboxUsage {
         await this.db.prepare(`INSERT INTO ai_usage_cost_budgets(kind,starts_at,ends_at,policy_id,cost_limit)
           VALUES(?,?,?,?,?) ON CONFLICT(kind,starts_at) DO NOTHING`).run(budget.kind, budget.startsAt, budget.endsAt, this.policy.id, limit);
         const saved = budgetRowSchema.parse(await this.db.prepare('SELECT * FROM ai_usage_cost_budgets WHERE kind=? AND starts_at=? FOR UPDATE').get(budget.kind, budget.startsAt));
-        if (saved.policy_id !== this.policy.id || saved.ends_at !== budget.endsAt || saved.cost_limit !== limit) throw new HttpError(409, 'Retained cost budget policy conflicts.');
+        const limits = this.policyOf(saved.policy_id).policy;
+        if (saved.ends_at !== budget.endsAt || saved.cost_limit !== (budget.kind === 'day' ? limits.dailyCostMicros : limits.monthlyCostMicros)) {
+          throw new HttpError(409, 'Retained cost budget policy conflicts.');
+        }
         if (saved.reserved + saved.consumed + request.costCeilingMicros > saved.cost_limit) throw new HttpError(429, 'The shared sandbox cost ceiling is exhausted.');
       }
       const id = randomUUID();
       await this.db.prepare(`INSERT INTO ai_usage_reservations
         (id,owner_ref,user_id,request_key,window_id,policy_id,request_payload,request_hash,units,cost_ceiling,created_at)
         VALUES(?,?,?,?,?,?,?,?,?,?,?::timestamptz)`)
-        .run(id, request.owner, request.owner, request.key, window.id, this.policy.id, encodePayload(request), hash, units, request.costCeilingMicros, new Date(now).toISOString());
+        .run(id, request.owner, request.owner, request.key, window.id, window.policy_id, encodePayload(request), hash, units, request.costCeilingMicros, new Date(now).toISOString());
       for (const budget of budgets) {
         await this.db.prepare('INSERT INTO ai_usage_budget_links(reservation_id,kind,starts_at) VALUES(?,?,?)').run(id, budget.kind, budget.startsAt);
         await this.db.prepare('UPDATE ai_usage_cost_budgets SET reserved=reserved+? WHERE kind=? AND starts_at=?')
@@ -446,7 +472,7 @@ export class SandboxUsage {
   }
   private async assertDispatchWindow(row: ReservationRow, budgets: z.infer<typeof budgetRowSchema>[]) {
     const now = await this.now(), age = now - row.created_at.getTime();
-    if (age < 0 || age >= this.policy.maxQueueAgeMs || budgets.some(budget => now >= budget.ends_at)) {
+    if (age < 0 || age >= this.policyOf(row.policy_id).policy.maxQueueAgeMs || budgets.some(budget => now >= budget.ends_at)) {
       throw new HttpError(409, 'The captured queue or cost-budget window ended before dispatch; explicitly release undispatched work.');
     }
   }

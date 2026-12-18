@@ -249,7 +249,9 @@ market a reference site's private functionality as implemented.
 ### Proposed launch allowance
 
 These numbers are planning defaults requiring measured unit economics and
-product approval, not a committed pricing offer:
+product approval, not a committed pricing offer. The values actually operated
+in the private beta are recorded in
+[71-owner-approvals.md](71-owner-approvals.md):
 
 | Operation | Proposed user allowance units | Bounds |
 | --- | ---: | --- |

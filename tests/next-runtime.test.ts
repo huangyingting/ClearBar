@@ -1723,7 +1723,7 @@ test('Next.js health, readiness, Prisma transactions and visitor bootstrap use t
   assert.equal(aiBootstrapResponse.status, 200);
   assert.equal(aiBootstrap.capabilities.ai, true);
   assert.equal(aiBootstrap.capabilities.aiModel, 'next-runtime-deployment');
-  assert.equal(aiBootstrap.capabilities.aiPolicy.consent, 'sandbox-ai-usage-v1');
+  assert.equal(aiBootstrap.capabilities.aiPolicy.consent, 'sandbox-ai-usage-v2');
   const aiAttemptResponse = await saveAttemptRoute(new Request('https://studio.fixture/api/attempts', {
     method: 'POST',
     headers: { Cookie: accountCookies, 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
@@ -1734,7 +1734,7 @@ test('Next.js health, readiness, Prisma transactions and visitor bootstrap use t
   const aiBody = {
     requestId: aiRequestId,
     revision: aiAttempt.revision,
-    consent: 'sandbox-ai-usage-v1',
+    consent: 'sandbox-ai-usage-v2',
     acknowledged: true,
   };
   const missingAiConsent = await evaluateAttemptRoute(new Request(

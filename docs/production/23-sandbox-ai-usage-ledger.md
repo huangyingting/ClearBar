@@ -21,7 +21,8 @@ incompatible binaries and preserve authority with a compatible rollback.
 boundary, not a public API. Its compiled module is
 `dist-server/usage/index.js`, with runtime dependencies only.
 
-Open it explicitly with a validated `sandbox-ai-usage-v1` manifest. No numerical
+Open it explicitly with a validated `sandbox-ai-usage-v2` manifest (see
+"Policy succession" below). No numerical
 limits are defaulted or read from browser data. The manifest captures monthly
 units, tutor/feedback/mock/project weights, daily/monthly USD-micro cost ceilings,
 owner/global in-flight limits and maximum queue age. It is canonicalized and
@@ -89,7 +90,7 @@ owner / immutable UUID key / exact current authEpoch
 kind: tutor | feedback | mock | project
 opaque inputRef / inputRevision / SHA-256 inputHash
 positive bounded costCeilingMicros
-consent: sandbox-ai-usage-v1 / acknowledged: true
+consent: sandbox-ai-usage-v2 (the current policy) / acknowledged: true
 opaque actor and bounded nonprivate reason evidence
 ```
 
@@ -215,3 +216,23 @@ unknown-outcome reconciliation and owned allowance/job UI.
 Do not enable managed AI merely by adding it to `proCapabilities` or bypassing
 the existing maintained-job permission check. This checkpoint makes no provider
 request and satisfies none of those remaining dispatch/operating approvals.
+
+## Policy succession (2026-12-18)
+
+`sandbox-ai-usage-v2` succeeded `v1` ([#76](https://github.com/huangyingting/HelloInterview/issues/76)).
+The ledger never replaces a policy's limits or resets a balance, so succession
+works by record:
+
+- Every retained policy row is loaded at open and checked against its
+  fingerprint. Each window, cost budget and reservation is validated against
+  the policy it was recorded under, not the current one.
+- New allowance windows and cost budgets are created under the current
+  policy. A window already open under `v1` keeps `v1`'s limit and weights until
+  it ends. Requests admitted into it are charged under `v1` and recorded as
+  `v1`, and its balance carries on unchanged.
+- New requests must acknowledge the current policy (`consent:
+  sandbox-ai-usage-v2`); otherwise they fail with 400. Retrying a request
+  recorded earlier stays idempotent under its own policy.
+- Native job authority is the reservation's own policy ID, so bindings made
+  under `v1` still verify.
+- The `v2` manifest itself is immutable, like `v1`.
