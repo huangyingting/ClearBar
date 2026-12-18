@@ -126,9 +126,22 @@ the same text.
 Each target on the dashboard (company, level, optional date) shows a readiness
 record (`shared/readiness.ts`) for the target's disciplines: the curated tracks
 for a known company, otherwise the disciplines the candidate has assessed
-evidence for. For each discipline, it uses the five most recent completed,
-assessed mocks at the target level. It shows how many met the bar, the range
-of ratings for each dimension, and a status. Readiness is never claimed from
+evidence for. For each discipline, it uses the five most recent counted
+interviews at the target level. Only evidence that is hard to fake counts
+([#73](https://github.com/huangyingting/HelloInterview/issues/73)):
+
+- **Exam conditions.** A practice-mode interview (untimed, paste allowed) does
+  not count.
+- **The trusted judge.** Where managed AI runs, only interviews the AI examiner
+  graded as a whole count. Local keyword checks and the earlier per-turn AI
+  grades do not. Without managed AI, local checks count.
+- **One per exercise.** Only the latest attempt at an exercise counts, so a
+  memorized repeat is not new evidence.
+- **The last 60 days.**
+
+The record shows how many counted interviews met the bar, how many were not
+counted and why, the range of ratings for each dimension, and a status.
+Interview reports attach readiness under the same rules. Readiness is never claimed from
 fewer than three sessions ("Gathering evidence"), because one interview is
 noise. With enough sessions, at least 80% at the bar is "Reliably at the bar",
 at least a third is "Inconsistent", and less is "Not at the bar yet".

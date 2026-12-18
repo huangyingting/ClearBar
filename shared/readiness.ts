@@ -2,13 +2,27 @@ import { ratingLabels } from './assessment';
 import { companyProblems, companyTracks } from './premium';
 import { companies, problems } from './public-catalog';
 import { remediationFor, rubricFor, rubrics, type Rubric, type RubricDimension } from './rubrics';
-import type { BarRating, MockSession, Target } from './types';
+import type { Assessment, BarRating, MockSession, Target } from './types';
 
 /** One session is noise; readiness is never claimed from fewer assessed sessions than this. */
 export const minimumSessions = 3;
 const recentSessions = 5;
+/** Older interviews say little about readiness for the next one. */
+export const readinessWindowDays = 60;
 const order: BarRating[] = ['insufficient', 'below', 'approaching', 'at', 'above'];
 const rank = (rating: BarRating) => order.indexOf(rating);
+
+/**
+ * The judge readiness trusts: the session-level AI examiner where managed AI
+ * runs, otherwise the local evidence check. Grades from the other judge are
+ * not mixed in, because the local check can be fooled by listing keywords.
+ */
+export type ReadinessJudge = 'ai' | 'local';
+/** Why a completed interview at the target level did not count. */
+export type Exclusion = 'practice' | 'judge' | 'repeat' | 'old';
+export const exclusionLabels: Record<Exclusion, string> = {
+  practice: 'practice mode', judge: 'graded by another examiner', repeat: 'repeated exercise', old: `older than ${readinessWindowDays} days`,
+};
 
 export type ReadinessStatus = 'no-evidence' | 'gathering' | 'not-yet' | 'inconsistent' | 'reliable';
 export const readinessLabels: Record<ReadinessStatus, string> = {
@@ -22,6 +36,9 @@ export interface DisciplineReadiness {
   atBar: number;
   status: ReadinessStatus;
   dimensions: DimensionRange[];
+  /** The interviews that counted, newest first. */
+  counted: string[];
+  excluded: Partial<Record<Exclusion, number>>;
 }
 export interface NextAction { title: string; description: string; to: string; action: string }
 
@@ -36,11 +53,29 @@ function disciplines(target: Target, assessed: MockSession[]) {
   return [...new Map(chosen.map(rubric => [rubric.id, rubric])).values()];
 }
 
-export function disciplineReadiness(rubric: Rubric, level: Target['level'], mocks: MockSession[]): DisciplineReadiness {
-  const sessions = mocks
-    .filter(m => m.completedAt && m.assessment?.rubric === rubric.id && m.assessment.level === level)
-    .sort((a, b) => b.completedAt!.localeCompare(a.completedAt!))
-    .slice(0, recentSessions);
+/** Whether an interview's grade comes from the judge readiness trusts: AI grades must cover the whole interview. */
+function trustedJudge(assessment: Assessment, judge: ReadinessJudge) {
+  return judge === 'ai' ? assessment.judge === 'ai' && assessment.scope === 'session' : assessment.judge !== 'ai';
+}
+
+/**
+ * Readiness counts only evidence that is hard to fake: interviews under exam
+ * conditions, graded by the trusted judge, the latest attempt at each
+ * exercise (a memorized repeat is not new evidence), from the last 60 days.
+ */
+export function disciplineReadiness(rubric: Rubric, level: Target['level'], mocks: MockSession[], judge: ReadinessJudge = 'local', now = new Date()): DisciplineReadiness {
+  const since = new Date(now.getTime() - readinessWindowDays * 86_400_000).toISOString();
+  const excluded: Partial<Record<Exclusion, number>> = {}, exclude = (reason: Exclusion) => { excluded[reason] = (excluded[reason] ?? 0) + 1; };
+  const seen = new Set<string>(), eligible: MockSession[] = [];
+  for (const m of mocks.filter(m => m.completedAt && m.assessment?.rubric === rubric.id && m.assessment.level === level)
+    .sort((a, b) => b.completedAt!.localeCompare(a.completedAt!))) {
+    if (!m.exam) exclude('practice');
+    else if (!trustedJudge(m.assessment!, judge)) exclude('judge');
+    else if (m.completedAt! < since) exclude('old');
+    else if (seen.has(m.problemId)) exclude('repeat');
+    else { seen.add(m.problemId); eligible.push(m); }
+  }
+  const sessions = eligible.slice(0, recentSessions);
   const atBar = sessions.filter(m => m.assessment!.verdict === 'at' || m.assessment!.verdict === 'above').length;
   const status: ReadinessStatus = !sessions.length ? 'no-evidence' : sessions.length < minimumSessions ? 'gathering'
     : atBar / sessions.length >= 0.8 ? 'reliable' : atBar / sessions.length >= 1 / 3 ? 'inconsistent' : 'not-yet';
@@ -49,7 +84,7 @@ export function disciplineReadiness(rubric: Rubric, level: Target['level'], mock
     const sorted = [...ratings].sort((a, b) => rank(a) - rank(b));
     return { id: dimension.id, title: dimension.title, latest: ratings[0], low: sorted[0], high: sorted[sorted.length - 1] };
   }) : [];
-  return { rubric, sessions: sessions.length, atBar, status, dimensions };
+  return { rubric, sessions: sessions.length, atBar, status, dimensions, counted: sessions.map(m => m.id), excluded };
 }
 
 export function daysUntil(date: string, now: Date) {
@@ -62,7 +97,8 @@ function mockLink(rubric: Rubric, target: Target, mocks: MockSession[]) {
   const company = targetCompany(target);
   const pool = (company ? companyProblems(company) : problems).filter(p => rubric.tracks.includes(p.track));
   const candidates = pool.length ? pool : problems.filter(p => rubric.tracks.includes(p.track));
-  const recent = new Set(mocks.slice(0, 10).map(m => m.problemId));
+  // A repeated exercise does not count again, so suggest one not attempted recently.
+  const recent = new Set(mocks.slice(0, 20).map(m => m.problemId));
   const problem = candidates.find(p => !recent.has(p.id)) ?? candidates[0];
   return `/premium/mock?problem=${encodeURIComponent(problem.id)}&company=${encodeURIComponent(company ?? 'Meta')}&level=${encodeURIComponent(target.level)}&mode=exam`;
 }
@@ -77,15 +113,15 @@ function weakest(readiness: DisciplineReadiness[]) {
   return found;
 }
 
-export function targetReadiness(target: Target, mocks: MockSession[], now = new Date()) {
+export function targetReadiness(target: Target, mocks: MockSession[], now = new Date(), judge: ReadinessJudge = 'local') {
   const assessed = mocks.filter(m => m.completedAt && m.assessment?.level === target.level);
-  const readiness = disciplines(target, assessed).map(rubric => disciplineReadiness(rubric, target.level, mocks));
+  const readiness = disciplines(target, assessed).map(rubric => disciplineReadiness(rubric, target.level, mocks, judge, now));
   const daysLeft = target.date ? daysUntil(target.date, now) : null;
   const gathering = readiness.find(d => d.sessions < minimumSessions);
   let next: NextAction;
   if (gathering) {
     next = { title: `Gather evidence: ${gathering.rubric.title}`, action: 'Start an exam-conditions mock',
-      description: `${gathering.sessions} of ${minimumSessions} assessed ${target.level} sessions. A single interview is noise, so readiness needs at least ${minimumSessions}.`,
+      description: `${gathering.sessions} of ${minimumSessions} counted ${target.level} interviews. A single interview is noise, so readiness needs at least ${minimumSessions} different exercises under exam conditions.`,
       to: mockLink(gathering.rubric, target, mocks) };
   } else {
     const weak = weakest(readiness)!;

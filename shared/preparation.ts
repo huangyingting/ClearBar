@@ -1,7 +1,7 @@
 import { courses, problems, tracks } from './public-catalog';
 import { courseStepComplete } from './domain';
 import type { UserState } from './types';
-import { targetReadiness } from './readiness';
+import { targetReadiness, type ReadinessJudge } from './readiness';
 import { awaitingGrade } from './interview';
 
 export function nextPreparationStep(state: UserState) {
@@ -39,7 +39,7 @@ export interface InterviewStep { label: string; title: string; description: stri
  * target's readiness. Returns null when no target exists, so the dashboard can
  * ask for one before falling back to learning.
  */
-export function nextInterviewStep(state: UserState, now = new Date()): InterviewStep | null {
+export function nextInterviewStep(state: UserState, now = new Date(), judge: ReadinessJudge = 'local'): InterviewStep | null {
   const open = state.mocks.filter(mock => !mock.completedAt).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
   if (open) {
     const problem = problems.find(item => item.id === open.problemId);
@@ -56,7 +56,7 @@ export function nextInterviewStep(state: UserState, now = new Date()): Interview
   }
   const target = soonestTarget(state, now);
   if (!target) return null;
-  const { next, daysLeft } = targetReadiness(target, state.mocks, now);
+  const { next, daysLeft } = targetReadiness(target, state.mocks, now, judge);
   const when = daysLeft === null || daysLeft < 0 ? '' : daysLeft === 0 ? ' · TODAY' : ` · ${daysLeft} DAY${daysLeft === 1 ? '' : 'S'} LEFT`;
   return { label: `FOR YOUR ${target.company.toUpperCase()} ${target.level.toUpperCase()} INTERVIEW${when}`, title: next.title, description: next.description, to: next.to, action: next.action };
 }

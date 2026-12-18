@@ -10,6 +10,7 @@ import {
   type PeerReviewRequest, type PeerReviewsView, type PeerTranscriptTurn, type ReportCell,
 } from '../../shared/network';
 import { disciplineReadiness, type ReadinessStatus } from '../../shared/readiness';
+import { nextAiCapability } from './ai';
 import { rubricById, rubricFor } from '../../shared/rubrics';
 import type { Assessment, BarRating, MockSession } from '../../shared/types';
 import { loadAuthSettings } from '../auth/config';
@@ -163,7 +164,7 @@ export function createInterviewReport(request: Request, input: unknown) {
     let readiness = null;
     if (value.linkReadiness && track) {
       const state = await new StateRepository(db).read(session.userId);
-      const discipline = disciplineReadiness(rubricFor(track), value.level, state.mocks);
+      const discipline = disciplineReadiness(rubricFor(track), value.level, state.mocks, nextAiCapability() ? 'ai' : 'local');
       readiness = { rubric: discipline.rubric.id, status: discipline.status, sessions: discipline.sessions, atBar: discipline.atBar };
     }
     await db.prepare(`INSERT INTO interview_reports (id,user_id,company,level,round,month,format,ai_policy,topics,self_rating,outcome,readiness)

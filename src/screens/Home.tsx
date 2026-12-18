@@ -18,7 +18,7 @@ export function Dashboard() {
   const [company, setCompany] = useState(''), [level, setLevel] = useState('Senior'), [role, setRole] = useState('Software Engineer'), [date, setDate] = useState('');
   const totalLessons = tracks.reduce((total, track) => total + track.lessons.length, 0);
   const readLessons = tracks.reduce((total, track) => total + track.lessons.filter(lesson => data.state.read.includes(`${track.id}/${lesson.id}`)).length, 0);
-  const interview = nextInterviewStep(data.state), learning = nextPreparationStep(data.state);
+  const interview = nextInterviewStep(data.state, new Date(), data.capabilities.ai ? 'ai' : 'local'), learning = nextPreparationStep(data.state);
   const completedMocks = data.state.mocks.filter(mock => mock.completedAt).length;
   const saveTarget = (event: FormEvent) => {
     event.preventDefault();
