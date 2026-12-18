@@ -77,10 +77,17 @@ raw private input or provider body to normal logs.
 
 - Saved input changed before dispatch: cancel the original native job and
   release its held unit/cost reservations at known zero provider cost.
-- Provider outage, timeout, malformed response, missing cost evidence,
-  publication failure or worker loss after dispatch: retain the reservation as
-  `unknown`, fail the claim as reconciliation-required and do not publish a
-  result.
+- The provider answered with measured token usage, but the output is invalid
+  or does not match the interview phase: settle the reservation as consumed at
+  that measured cost, complete the operation with a `rejected` receipt, and
+  publish nothing. The status route reports `failed`.
+- Newer saved work arrived during provider I/O (for example, a mock turn
+  continued with the rubric follow-up): settle at the measured cost, complete
+  with a `superseded` receipt, and leave the newer work untouched. The status
+  route reports `superseded`.
+- Provider outage, timeout, missing cost evidence, any other publication
+  failure, or worker loss after dispatch: retain the reservation as `unknown`,
+  fail the claim as reconciliation-required, and publish no result.
 - A replacement worker that observes `dispatched` never calls Azure again. It
   converts the ambiguous attempt to `unknown`, preventing duplicate external
   effects.
@@ -88,8 +95,20 @@ raw private input or provider body to normal logs.
   This operation-specific worker is the only dispatch/publication authority.
 
 Elapsed time, an expired lease or absence of feedback is never proof of zero
-provider cost. Unknown outcomes retain concurrency, allowance and spend holds
-until a future reviewed reconciliation path supplies provider evidence.
+provider cost, so time never releases a reservation. Before
+[#72](https://github.com/huangyingting/HelloInterview/issues/72), an unknown
+outcome held a concurrency slot until an operator reconciled it. With one slot
+per member and two in total, a single lost connection stopped that member's AI,
+and two stopped everyone's.
+
+Since 2026-12-18 the worker sweeps, at most once a minute, for dispatches older
+than ten minutes that are still `dispatched` or `unknown`. The provider
+deadline is 45 seconds, so no outcome can still arrive for them. Each one is
+settled as consumed **at its cost ceiling**: the most a request bounded by the
+input-byte and completion-token limits can have cost, units included. Spend
+therefore stays bounded, possibly overstated but never understated, and the
+slot is freed. The operation stays failed, nothing is published, and the audit
+event names the reason.
 
 ## Published result boundaries
 

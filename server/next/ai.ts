@@ -135,6 +135,11 @@ export async function managedAiOperation(request: Request, id: string) {
     const status = await ai.jobs.ownedStatus(session.userId, ownedOperationId);
     const operation = await ai.jobs.operation(ownedOperationId);
     const published = operation.receipt;
+    if (operation.completedAt && published?.status === 'rejected') {
+      // The provider answered with unusable output: its cost is settled and nothing was applied.
+      await assertAccountSession(db, session, false, activeStatus);
+      return { operationId: ownedOperationId, kind: null, state: 'failed' as const, createdAt: status.createdAt, completedAt: status.completedAt };
+    }
     if (operation.completedAt && published?.status === 'superseded') {
       // Newer saved work arrived first, so this result was settled without being applied.
       await assertAccountSession(db, session, false, activeStatus);

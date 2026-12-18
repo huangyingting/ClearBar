@@ -15,7 +15,12 @@ const responseSchema = z.object({
 });
 
 export class ManagedAiProviderError extends Error {
-  constructor(readonly code: 'unavailable' | 'timeout' | 'invalid-response' | 'cost-unavailable', message: string) {
+  constructor(
+    readonly code: 'unavailable' | 'timeout' | 'invalid-response' | 'cost-unavailable',
+    message: string,
+    /** Present when the provider answered with measured usage but unusable output: the outcome and its cost are known. */
+    readonly measured?: { actualCostMicros: number; resultHash: string },
+  ) {
     super(message);
     this.name = 'ManagedAiProviderError';
   }
@@ -139,26 +144,26 @@ export class ManagedAiProvider {
       }
       throw error;
     }
-    const kind = envelope.source.kind;
-    const output = jsonContent(parsed.choices[0].message.content);
-    let result: ManagedAiResult;
-    try {
-      result = managedAiResultSchema.parse({ kind, output });
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        throw new ManagedAiProviderError('invalid-response', 'The managed AI provider output fields were invalid.');
-      }
-      throw error;
-    }
-    if (result.kind === 'mock' && (envelope.data.phase === 'follow-up' ? !('question' in result.output) : !('assessment' in result.output && result.output.assessment))) {
-      throw new ManagedAiProviderError('invalid-response', 'The managed AI provider output does not match the interview phase.');
-    }
     const actualCostMicros = Math.ceil((
       parsed.usage.prompt_tokens * this.config.inputPriceMicrosPerMillionTokens
       + parsed.usage.completion_tokens * this.config.outputPriceMicrosPerMillionTokens
     ) / 1_000_000);
     if (!Number.isSafeInteger(actualCostMicros) || actualCostMicros < 0) {
       throw new ManagedAiProviderError('cost-unavailable', 'The managed AI provider cost could not be measured.');
+    }
+    const measured = { actualCostMicros, resultHash: digest(parsed.choices[0].message.content) };
+    const kind = envelope.source.kind;
+    let result: ManagedAiResult;
+    try {
+      result = managedAiResultSchema.parse({ kind, output: jsonContent(parsed.choices[0].message.content) });
+    } catch (error) {
+      if (error instanceof z.ZodError || error instanceof ManagedAiProviderError) {
+        throw new ManagedAiProviderError('invalid-response', 'The managed AI provider output fields were invalid.', measured);
+      }
+      throw error;
+    }
+    if (result.kind === 'mock' && (envelope.data.phase === 'follow-up' ? !('question' in result.output) : !('assessment' in result.output && result.output.assessment))) {
+      throw new ManagedAiProviderError('invalid-response', 'The managed AI provider output does not match the interview phase.', measured);
     }
     return { result, resultHash: digest(encodePayload(result)), actualCostMicros };
   }

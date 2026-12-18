@@ -302,6 +302,39 @@ export class SandboxUsage {
       await this.native(operation);
     });
   }
+  /**
+   * A dispatch whose outcome can no longer arrive (older than the provider
+   * deadline plus a margin) is settled as consumed at its cost ceiling: the
+   * most the bounded request can have cost. Spend stays bounded without an
+   * unresolved outcome holding a concurrency slot indefinitely. Nothing is
+   * published, and elapsed time still never releases cost.
+   */
+  async settleAbandonedNative(db: Database, operation: Operation, olderThanMs: number, evidence: z.input<typeof evidenceSchema>) {
+    this.assertDatabase(db);
+    const proof = evidenceSchema.parse(evidence);
+    z.number().int().min(1_000).parse(olderThanMs);
+    return this.db.transaction(async () => {
+      await this.lockOwner(operation.principal.id, undefined, true);
+      const { row } = await this.native(operation);
+      await this.integrity(row);
+      const now = await this.now();
+      if (!['dispatched', 'unknown'].includes(row.state) || !row.dispatched_at || now - row.dispatched_at.getTime() < olderThanMs) {
+        throw new HttpError(409, 'Only a dispatch older than the provider deadline and settlement margin can be settled at its ceiling.');
+      }
+      // No provider result exists, so the recorded result is the settlement itself.
+      const abandoned = { reservationId: row.id, dispatchedAt: row.dispatched_at.toISOString(), costCeilingMicros: row.cost_ceiling };
+      const hash = digest(encodePayload({ state: 'consumed', abandoned, evidence: proof }));
+      await this.settle(row, 'consumed', row.cost_ceiling, hash, digest(encodePayload({ abandoned })), proof);
+      await this.native(operation);
+    });
+  }
+  /** Native intents whose dispatch is older than the margin and still unresolved. */
+  async abandonedNative(olderThanMs: number, limit = 20) {
+    const rows = await this.db.prepare(`SELECT o.operation_id FROM ai_usage_reservations r JOIN ai_usage_operations o ON o.reservation_id=r.id
+      WHERE r.state IN ('dispatched','unknown') AND r.dispatched_at < clock_timestamp() - (?::double precision * interval '1 millisecond')
+      ORDER BY r.dispatched_at LIMIT ?`).all(olderThanMs, limit);
+    return rows.map(row => z.uuid().parse(row.operation_id));
+  }
   private async assertUnbound(row: ReservationRow) {
     if (await this.binding(row)) throw new HttpError(409, 'A bound native intent cannot use standalone dispatch or settlement; provider execution remains disabled.');
   }

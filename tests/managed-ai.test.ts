@@ -583,3 +583,52 @@ test('newer saved work supersedes an AI follow-up: it is settled at its measured
   assert.equal(Number(reservation?.actual_cost), 40);
   assert.equal((await f.worker.jobs.operation(intent.operationId)).receipt?.status, 'superseded');
 });
+
+test('unusable provider output with measured usage settles at that cost and frees the member, without publishing', async t => {
+  let calls = 0;
+  const f = await fixture(t, {
+    async evaluate(input) {
+      calls += 1;
+      if (calls === 1) throw new ManagedAiProviderError('invalid-response', 'Synthetic invalid output.', { actualCostMicros: 77, resultHash: digest('unusable') });
+      const result = { kind: 'feedback' as const, output: { score: 70, strengths: [], improvements: [], summary: 'Second attempt.' } };
+      assert.ok(input);
+      return { result, resultHash: digest(encodePayload(result)), actualCostMicros: 10 };
+    },
+  });
+  const first = await f.worker.inputs.enqueue(f.worker.usage, f.worker.jobs, f.request, f.aiConfig.costCeilingMicros);
+  assert.deepEqual(await f.worker.processNext(), { state: 'rejected', operationId: first.operationId });
+  const reservation = await f.db.prepare('SELECT state,actual_cost FROM ai_usage_reservations WHERE id=?').get(first.reservationId);
+  assert.deepEqual([reservation?.state, Number(reservation?.actual_cost)], ['consumed', 77]);
+  assert.equal((await f.worker.jobs.operation(first.operationId)).receipt?.status, 'rejected');
+  assert.equal((await f.browser.bootstrap()).state.attempts.find(value => value.id === f.attempt.id)?.feedback, undefined);
+  const second = await f.worker.inputs.enqueue(f.worker.usage, f.worker.jobs, { ...f.request, key: randomUUID() }, f.aiConfig.costCeilingMicros);
+  assert.deepEqual(await f.worker.processNext(), { state: 'completed', operationId: second.operationId });
+});
+
+test('a dispatch with no possible outcome is settled at its cost ceiling after the margin, so it stops blocking the member', async t => {
+  let fail = true;
+  const f = await fixture(t, {
+    async evaluate() {
+      if (fail) throw new Error('Synthetic connection lost after dispatch.');
+      const result = { kind: 'feedback' as const, output: { score: 70, strengths: [], improvements: [], summary: 'After settlement.' } };
+      return { result, resultHash: digest(encodePayload(result)), actualCostMicros: 10 };
+    },
+  });
+  const lost = await f.worker.inputs.enqueue(f.worker.usage, f.worker.jobs, f.request, f.aiConfig.costCeilingMicros);
+  assert.deepEqual(await f.worker.processNext(), { state: 'unknown', operationId: lost.operationId });
+  fail = false;
+  const blocked = await f.worker.inputs.enqueue(f.worker.usage, f.worker.jobs, { ...f.request, key: randomUUID() }, f.aiConfig.costCeilingMicros);
+  assert.equal((await f.worker.processNext())?.state, 'cancelled', 'An unresolved outcome holds the member concurrency slot.');
+  assert.equal(await f.worker.settleAbandoned(), 0, 'A recent dispatch is not settled.');
+  // The worker's margin is ten minutes; a one-second margin stands in for it here.
+  await new Promise(resolve => setTimeout(resolve, 1200));
+  assert.equal(await f.worker.settleAbandoned(1000), 1);
+  const settled = await f.db.prepare('SELECT state,actual_cost,cost_ceiling FROM ai_usage_reservations WHERE id=?').get(lost.reservationId);
+  assert.equal(settled?.state, 'consumed');
+  assert.equal(Number(settled?.actual_cost), Number(settled?.cost_ceiling));
+  assert.equal(await f.worker.settleAbandoned(1000), 0);
+  assert.equal((await f.worker.jobs.operation(lost.operationId)).completedAt, null);
+  assert.ok(blocked);
+  const next = await f.worker.inputs.enqueue(f.worker.usage, f.worker.jobs, { ...f.request, key: randomUUID() }, f.aiConfig.costCeilingMicros);
+  assert.deepEqual(await f.worker.processNext(), { state: 'completed', operationId: next.operationId });
+});
