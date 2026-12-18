@@ -94,12 +94,24 @@ reject stored sessions under the strict state schema, so roll forward instead.
 
 ### Exam conditions
 
-Setup offers **Practice** (untimed, paste allowed) or **Exam conditions**: ten
-minutes per turn in a three-turn interview, seven in a five-turn one. The server
-records each turn's start. The countdown is derived from that record, so saving,
-reloading or leaving never pauses it. A turn's time runs to its final saved
-answer, as measured by the server. Overtime is recorded, never discarded, and
-candidates can still submit after time runs out.
+Setup offers **Practice** (untimed, paste allowed) or **Exam conditions**. The
+per-turn limit depends on the interview's length:
+
+| Length | Limit per turn |
+|---|---|
+| Three turns | 10 minutes |
+| Five turns | 7 minutes |
+| Eight turns, a full-length interview of about 40 minutes ([#75](https://github.com/huangyingting/HelloInterview/issues/75)) | 5 minutes |
+
+The server records each turn's start. The countdown is derived from that
+record and from the server's clock (read from response `Date` headers), so a
+wrong device clock, saving, reloading or leaving never pauses or skews it. A
+turn's time runs to its final saved answer, as measured by the server.
+
+When the time runs out, the interviewer moves on: after a 15-second grace
+period to finish the sentence, the answer so far is saved and submitted. An
+answer shorter than a sentence is not submitted, and the candidate is asked to
+write one. Overtime is recorded, never discarded.
 
 Paste and drop are blocked in the answer field. Blocked attempts and times the
 candidate leaves the tab are counted in the browser, saved with the draft

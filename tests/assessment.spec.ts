@@ -115,6 +115,40 @@ test('exam conditions keep a server countdown, block paste and report the record
   expect(failures).toEqual([]);
 });
 
+test('a full-length exam has shorter turns, and the answer so far is submitted when time and its grace period run out', async ({ page }) => {
+  const failures: string[] = [];
+  page.on('pageerror', error => failures.push(error.message));
+  await page.clock.install();
+  await signIn(page);
+  await page.goto('/premium/mock?problem=short-links&company=Meta&level=Senior&mode=exam');
+  await page.getByRole('combobox', { name: 'Mock length' }).click();
+  await page.getByRole('option', { name: /8 turns/ }).click();
+  await expect(page.getByLabel('Mock conditions')).toContainText('5 min per turn');
+  await page.getByRole('combobox', { name: 'Mock length' }).click();
+  await page.getByRole('option', { name: /3 turns/ }).click();
+  await page.getByRole('button', { name: 'Start mock interview' }).click();
+  await expect(page.getByText('1 of 3 turns')).toBeVisible();
+  await page.getByLabel('Mock answer').fill(opening);
+  // The countdown follows the server's clock, so only the browser's timers run ahead here.
+  await page.clock.pauseAt(new Date(Date.now() + 1000));
+  await page.clock.runFor('10:05');
+  await expect(page.getByRole('timer')).toContainText('Time is up');
+  await page.clock.runFor('00:12');
+  await expect(page.getByText('2 of 3 turns')).toBeVisible();
+  await expect(page.getByText('Time is up, so your answer was submitted.')).toBeVisible();
+  await expect(page.getByLabel('Mock answer')).toHaveValue('');
+  await expect(page.getByRole('timer')).toContainText(/(09:5\d|10:00)/);
+  await page.clock.resume();
+  for (const turn of [2, 3]) {
+    await expect(page.getByText(`${turn} of 3 turns`)).toBeVisible();
+    await page.getByLabel('Mock answer').fill('First, I assume 10k reads per second, and the cache absorbs reads while the database keeps the mapping.');
+    await page.getByRole('button', { name: turn === 3 ? 'Finish interview' : 'Submit and continue' }).click();
+  }
+  const record = page.getByRole('region', { name: 'Exam conditions' });
+  await expect(record.locator('li')).toHaveCount(3);
+  expect(failures).toEqual([]);
+});
+
 test('a target interview shows readiness from assessed mocks and one next best action', async ({ page }, testInfo) => {
   await signIn(page);
   await expect(page.getByRole('heading', { name: 'When is your next interview?' })).toBeVisible();

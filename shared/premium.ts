@@ -47,10 +47,12 @@ function weakestProbe(problem: Problem, session: Pick<MockSession, 'turns' | 'le
 export function usesWhiteboard(track: string) {
   return track === 'system-design' || track === 'ml-system-design';
 }
-/** Per-turn exam countdown: ten minutes in a three-turn interview, seven in a five-turn one. */
+/** Per-turn exam countdown: ten minutes in a three-turn interview, seven in a five-turn one, five in a full-length eight-turn one. */
 export function examTurnSeconds(length: number) {
-  return length === 5 ? 420 : 600;
+  return length === 8 ? 300 : length === 5 ? 420 : 600;
 }
+/** When a turn's time runs out, the candidate may finish the sentence; then the saved answer is submitted. */
+export const examGraceSeconds = 15;
 /** The exam record for the turn being submitted, timed by the server up to the final saved answer. */
 export function examTurnFields(session: MockSession): { exam?: ExamTurnRecord } {
   if (!session.exam) return {};

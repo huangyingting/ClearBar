@@ -1,6 +1,7 @@
 import { Clock3, Mic, MicOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { MockSession } from '../../shared/types';
+import { serverNow } from '../store';
 
 function plural(count: number, noun: string) {
   return `${count} ${noun}${count === 1 ? '' : 's'}`;
@@ -10,16 +11,30 @@ function clock(seconds: number) {
   return `${Math.floor(value / 60).toString().padStart(2, '0')}:${(value % 60).toString().padStart(2, '0')}`;
 }
 
-/** Counts down from the server-recorded turn start, so saving, reloading or leaving never pauses it. */
-export function ExamClock({ startedAt, limitSeconds }: { startedAt: string; limitSeconds: number }) {
-  const [now, setNow] = useState(() => Date.now());
+/**
+ * Counts down from the server-recorded turn start, so saving, reloading or
+ * leaving never pauses it. Like an interviewer moving on, the clock calls
+ * onExpire once when the grace period after the limit ends.
+ */
+export function ExamClock({ startedAt, limitSeconds, graceSeconds = 0, onExpire }: { startedAt: string; limitSeconds: number; graceSeconds?: number; onExpire?: () => void }) {
+  const [, tick] = useState(0);
+  const expire = useRef(onExpire), fired = useRef<string | null>(null);
+  expire.current = onExpire;
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
+    const timer = setInterval(() => tick(count => count + 1), 1000);
     return () => clearInterval(timer);
   }, []);
-  const remaining = limitSeconds - (now - Date.parse(startedAt)) / 1000;
+  // Read on every render, so a new turn never starts from the previous turn's last tick.
+  const remaining = limitSeconds - (serverNow() - Date.parse(startedAt)) / 1000;
+  useEffect(() => {
+    if (remaining <= -graceSeconds && fired.current !== startedAt && expire.current) {
+      fired.current = startedAt;
+      expire.current();
+    }
+  }, [remaining <= -graceSeconds, startedAt]);
+  const grace = remaining < 0 && remaining > -graceSeconds && onExpire;
   return <div className={`exam-clock ${remaining < 0 ? 'over' : remaining < 60 ? 'low' : ''}`} role="timer" aria-label={remaining < 0 ? `Over time by ${clock(remaining)}` : `${clock(remaining)} left in this turn`}>
-    <Clock3 size={18} aria-hidden="true" /><strong>{remaining < 0 ? `+${clock(remaining)}` : clock(remaining)}</strong><span>{remaining < 0 ? 'Over time · submit when ready' : 'left in this turn'}</span>
+    <Clock3 size={18} aria-hidden="true" /><strong>{remaining < 0 ? `+${clock(remaining)}` : clock(remaining)}</strong><span>{grace ? `Time is up · finish your sentence, submitting in ${Math.ceil(graceSeconds + remaining)} s` : remaining < 0 ? 'Over time · submit when ready' : 'left in this turn'}</span>
   </div>;
 }
 

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { awaitingGrade } from '../../shared/interview';
 import { Link, useNavigate, useSearchParams } from '../navigation';
 import { companies, levels, practiceLabels, problems } from "../../shared/public-catalog";
-import { companyProblems, examTurnSeconds, mockReport, planTaskComplete, usesWhiteboard } from '../../shared/premium';
+import { companyProblems, examGraceSeconds, examTurnSeconds, mockReport, planTaskComplete, usesWhiteboard } from '../../shared/premium';
 import { soonestTarget } from '../../shared/preparation';
 import { whiteboardText } from '../../shared/assessment';
 import { Diagram } from './Practice';
@@ -83,7 +83,10 @@ function MockSessionPage({ id }: { id: string }) {
   const { can, data, act, pending, setState, notify, refresh } = useStudio();
   const session = data.state.mocks.find(m => m.id === id);
   const resource = useContent<PracticeProblem>(session && !session.completedAt && can('mock.create') ? `/api/content/problems/${encodeURIComponent(session.problemId)}` : null);
-  const [answer, setAnswer] = useState(session?.draft || '');
+  // An edit belongs to the saved revision it started from, so a new turn never shows (or submits) the previous answer.
+  const [edit, setEdit] = useState<{ revision: number; text: string } | null>(null);
+  const answer = edit && edit.revision === session?.revision ? edit.text : session?.draft || '';
+  const setAnswer = (update: (current: string) => string) => setEdit({ revision: session?.revision ?? 0, text: update(answer) });
   const [aiConsent,setAiConsent]=useState(false);
   const [board, setBoard] = useState<Whiteboard>(session?.board ?? { nodes: [], edges: [] });
   useEffect(() => setBoard(session?.board ?? { nodes: [], edges: [] }), [session?.revision, id]);
@@ -102,7 +105,6 @@ function MockSessionPage({ id }: { id: string }) {
     document.addEventListener('visibilitychange', left);
     return () => document.removeEventListener('visibilitychange', left);
   }, [exam?.turnStartedAt]);
-  useEffect(() => setAnswer(session?.draft || ''), [session?.revision, id]);
   if (!data.user) return <AuthPrompt />;
   if (!session) return <NotFound />;
   const problem = problems.find(p => p.id === session.problemId)!;
@@ -112,6 +114,13 @@ function MockSessionPage({ id }: { id: string }) {
   const save = async () => {
     const state = await request<UserState>(`/api/mocks/${id}/draft`, { revision: session.revision, answer, ...(session.exam ? { integrity } : {}), ...(usesWhiteboard(problem.track) ? { board } : {}) });
     setState(state); return state.mocks.find(m => m.id === id)!;
+  };
+  /** Under exam conditions the interviewer moves on: after the grace period, the answer so far is submitted. */
+  const timeUp = () => {
+    if (pending) return;
+    if (answer.trim().length < 30 || usesAi && !consented) { notify('Time is up. Write at least a sentence, then submit.', true); return; }
+    notify('Time is up, so your answer was submitted.');
+    void act(submit);
   };
   /** Never blocks on AI: if the interviewer cannot follow up within about a minute, the rubric asks instead. */
   const submit = async () => {
@@ -155,13 +164,13 @@ function MockSessionPage({ id }: { id: string }) {
     <PremiumAccess><Progress value={session.turns.length / session.length * 100} label="Interview progress" />
       <div className="mock-workspace"><aside className="panel"><h2>The brief</h2><p>{resource.value?.description}</p><ul>{resource.value?.requirements.map(r => <li key={r}>{r}</li>)}</ul><p className="fine-print">{usesAi ? 'The interviewer follows up on what you said and steers toward what you have not shown yet.' : 'Follow-ups return to the rubric signals you have not shown yet. Grading uses a local evidence check, not AI.'}</p></aside>
         <form className="panel mock-response" onSubmit={e => { e.preventDefault(); void act(submit); }}>
-          {exam && <div className="exam-clock-sticky"><ExamClock startedAt={exam.turnStartedAt} limitSeconds={exam.turnLimitSeconds} /></div>}
+          {exam && <div className="exam-clock-sticky"><ExamClock startedAt={exam.turnStartedAt} limitSeconds={exam.turnLimitSeconds} graceSeconds={examGraceSeconds} onExpire={timeUp} /></div>}
           <div className="section-heading"><span className="eyebrow">INTERVIEWER · TURN {session.turns.length + 1}</span><button type="button" className="icon-button" aria-label="Read mock question aloud" onClick={() => { if (!('speechSynthesis' in window)) { notify('Speech synthesis is unavailable in this browser.', true); return; } speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(session.question)); }}><Volume2 size={18} /></button></div>
           <h2>{session.question}</h2>
-          <label>Your response<textarea aria-label="Mock answer" value={answer} disabled={pending} onChange={e => setAnswer(e.target.value)} onPaste={exam ? e => { e.preventDefault(); setIntegrity(value => ({ ...value, pastes: value.pastes + 1 })); notify('Paste is disabled under exam conditions. Type or speak your answer.', true); } : undefined} onDrop={exam ? e => { e.preventDefault(); setIntegrity(value => ({ ...value, pastes: value.pastes + 1 })); } : undefined} minLength={30} maxLength={8000} required rows={9} placeholder="Make your assumptions and reasoning visible." /></label>
+          <label>Your response<textarea aria-label="Mock answer" value={answer} disabled={pending} onChange={e => { const text = e.target.value; setAnswer(() => text); }} onPaste={exam ? e => { e.preventDefault(); setIntegrity(value => ({ ...value, pastes: value.pastes + 1 })); notify('Paste is disabled under exam conditions. Type or speak your answer.', true); } : undefined} onDrop={exam ? e => { e.preventDefault(); setIntegrity(value => ({ ...value, pastes: value.pastes + 1 })); } : undefined} minLength={30} maxLength={8000} required rows={9} placeholder="Make your assumptions and reasoning visible." /></label>
           <Dictation disabled={pending} onText={text => { setAnswer(current => `${current}${current && !/\s$/.test(current) ? ' ' : ''}${text}`); }} />
           {usesWhiteboard(problem.track) && <section className="mock-board inline" aria-labelledby="mock-board"><div className="section-heading"><div><span className="eyebrow">WHITEBOARD</span><h2 id="mock-board">Draw while you explain</h2></div><span className="fine-print">Saved with your draft and kept for every turn</span></div><p className="fine-print">Components and connections you draw count as evidence for solution design, quoted as "Whiteboard components" in your report.</p><Diagram nodes={board.nodes} edges={board.edges} onNodes={nodes => setBoard(current => ({ ...current, nodes }))} onEdges={edges => setBoard(current => ({ ...current, edges }))} /></section>}
-          {exam && <p className="fine-print">Exam conditions: the countdown keeps running if you save, reload or leave. Paste is blocked. Blocked pastes and times you leave this tab are recorded in this browser for your own report only.</p>}
+          {exam && <p className="fine-print">Exam conditions: the countdown keeps running if you save, reload or leave. When it reaches zero you have {examGraceSeconds} seconds to finish your sentence, then your answer is submitted. Paste is blocked. Blocked pastes and times you leave this tab are recorded in this browser for your own report only.</p>}
           {usesAi && session.grader !== 'ai' && <label className="checkbox-label"><input type="checkbox" checked={aiConsent} onChange={e=>setAiConsent(e.target.checked)}/> Send this interview's saved answers to {data.capabilities.aiModel} for follow-up questions and grading. {data.capabilities.aiPolicy?.notice}</label>}<div className="hero-actions"><button type="button" className="button secondary" disabled={pending} onClick={() => act(async () => { await save(); notify('Interview draft saved.'); })}>Save interview draft</button><button className="button" disabled={pending||(usesAi&&!consented)}>{pending ? final ? 'Finishing…' : 'The interviewer is thinking…' : final ? 'Finish interview' : 'Submit and continue'} <ArrowRight size={16} /></button></div>
           <p className="fine-print" role={pending ? 'status' : undefined}>{pending && usesAi && !final ? 'The interviewer is reading your answer, usually for a few seconds. Your answer is already saved.' : usesAi ? 'Your answer is saved first. The examiner grades the whole interview once you finish, not each answer.' : 'Your answer is saved first, so nothing is lost if anything is interrupted.'}</p>
         </form></div>

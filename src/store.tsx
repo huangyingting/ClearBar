@@ -18,6 +18,12 @@ export interface ManagedAiStatus {
   completedAt: string | null;
   result?: { sourceId: string | null; revision: number | null };
 }
+/** How far the server's clock is ahead of this browser's, from response Date headers (1 s resolution). */
+let serverOffset = 0;
+/** The server's current time, so exam countdowns match the server-recorded turn start even when this device's clock is wrong. */
+export function serverNow() {
+  return Date.now() + serverOffset;
+}
 export async function request<T>(url: string, data?: unknown, method?: string, signal?: AbortSignal): Promise<T> {
   const verb = method || (data === undefined ? 'GET' : 'POST');
   const response = await fetch(url, {
@@ -26,6 +32,8 @@ export async function request<T>(url: string, data?: unknown, method?: string, s
     body: data === undefined ? undefined : JSON.stringify(data),
     signal,
   });
+  const date = Date.parse(response.headers.get('Date') ?? '');
+  if (Number.isFinite(date) && Math.abs(date - Date.now() - serverOffset) > 2000) serverOffset = date - Date.now();
   const payload: unknown = await response.json();
   if (!response.ok) {
     const message = payload && typeof payload === 'object' && 'error' in payload ? String(payload.error) : `Request failed (${response.status}).`;
