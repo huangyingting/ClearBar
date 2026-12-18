@@ -150,6 +150,9 @@ export class ManagedAiProvider {
       }
       throw error;
     }
+    if (result.kind === 'mock' && (envelope.data.phase === 'follow-up' ? !('question' in result.output) : !('assessment' in result.output && result.output.assessment))) {
+      throw new ManagedAiProviderError('invalid-response', 'The managed AI provider output does not match the interview phase.');
+    }
     const actualCostMicros = Math.ceil((
       parsed.usage.prompt_tokens * this.config.inputPriceMicrosPerMillionTokens
       + parsed.usage.completion_tokens * this.config.outputPriceMicrosPerMillionTokens

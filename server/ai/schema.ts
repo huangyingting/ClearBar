@@ -8,6 +8,7 @@ export const aiJudgementSchema = z.object({
     rating: z.enum(['insufficient', 'below', 'approaching', 'at', 'above']),
     evidence: z.array(z.string().trim().max(600)).max(3),
     rationale: z.string().trim().max(600).optional(),
+    advice: z.string().trim().max(600).optional(),
   })).max(12),
 });
 export const aiFeedbackSchema = z.strictObject({
@@ -18,10 +19,15 @@ export const aiFeedbackSchema = z.strictObject({
   assessment: aiJudgementSchema.optional(),
 });
 export const aiTutorSchema = z.strictObject({ text });
+/** One interviewer follow-up; the probed dimension is advisory and stripped of anything else. */
+export const aiInterviewerSchema = z.object({
+  question: z.string().trim().min(10).max(600),
+  dimension: z.string().trim().max(80).optional(),
+});
 export const managedAiResultSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('tutor'), output: aiTutorSchema }),
   z.strictObject({ kind: z.literal('feedback'), output: aiFeedbackSchema }),
-  z.strictObject({ kind: z.literal('mock'), output: aiFeedbackSchema }),
+  z.strictObject({ kind: z.literal('mock'), output: z.union([aiFeedbackSchema, aiInterviewerSchema]) }),
   z.strictObject({ kind: z.literal('project'), output: aiFeedbackSchema }),
 ]);
 export type ManagedAiResult = z.infer<typeof managedAiResultSchema>;

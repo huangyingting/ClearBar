@@ -2,6 +2,7 @@ import { courses, problems, tracks } from './public-catalog';
 import { courseStepComplete } from './domain';
 import type { UserState } from './types';
 import { targetReadiness } from './readiness';
+import { awaitingGrade } from './interview';
 
 export function nextPreparationStep(state: UserState) {
   const draft = [...state.attempts].filter(attempt => !attempt.completed)
@@ -45,6 +46,13 @@ export function nextInterviewStep(state: UserState, now = new Date()): Interview
     return { label: open.exam ? 'YOUR EXAM IS STILL RUNNING' : 'FINISH YOUR MOCK INTERVIEW', title: problem?.title ?? 'Your mock interview',
       description: `${open.turns.length} of ${open.length} turns answered${open.exam ? '. The countdown does not pause.' : '.'}`,
       to: `/premium/mock/${open.id}`, action: 'Resume the interview' };
+  }
+  const ungraded = state.mocks.filter(awaitingGrade).sort((a, b) => b.completedAt!.localeCompare(a.completedAt!))[0];
+  if (ungraded) {
+    const problem = problems.find(item => item.id === ungraded.problemId);
+    return { label: 'YOUR INTERVIEW IS WAITING FOR ITS GRADE', title: problem?.title ?? 'Your mock interview',
+      description: 'The examiner grades the whole interview. Until it is graded, it does not count toward readiness.',
+      to: `/premium/mock/${ungraded.id}`, action: 'Grade the interview' };
   }
   const target = soonestTarget(state, now);
   if (!target) return null;

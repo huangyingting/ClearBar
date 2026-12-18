@@ -93,10 +93,12 @@ test('managed AI configuration is explicit, immutable and never infers pricing o
   assert.equal(config.input.model.revision, 'fixture-model-revision');
   assert.equal(config.usage.ownerConcurrency, 1);
   assert.equal(config.costCeilingMicros, 73536);
-  assert.equal(config.input.id, 'sandbox-ai-input-v2');
-  assert.deepEqual(Object.values(config.input.prompts).map(prompt => prompt.version), ['managed-ai-tutor-v2', 'managed-ai-examiner-v2', 'managed-ai-examiner-v2', 'managed-ai-project-v2']);
+  assert.equal(config.input.id, 'sandbox-ai-input-v3');
+  assert.deepEqual(Object.values(config.input.prompts).map(prompt => prompt.version), ['managed-ai-tutor-v2', 'managed-ai-examiner-v3', 'managed-ai-examiner-v3', 'managed-ai-interviewer-v1', 'managed-ai-project-v3']);
   assert.match(config.input.prompts.mock.text, /verbatim/);
   assert.match(config.input.prompts.mock.text, /no credit/);
+  assert.match(config.input.prompts.mock.text, /whole interview/);
+  assert.match(config.input.prompts.interviewer.text, /exactly one follow-up/);
 });
 
 test('Azure transport pins deployment, auth, output bounds, validated JSON and measured token cost', async t => {
@@ -470,4 +472,114 @@ test('the coding simulator assistant replies into the project log, and project r
   const assessment = (await f.browser.bootstrap()).state.projects[0].feedback?.assessment;
   assert.equal(assessment?.rubric, 'ai-collaboration-v1');
   assert.deepEqual(assessment?.dimensions.find(d => d.id === 'verification')?.evidence, ['I tested nested intervals and rejected the first suggestion']);
+});
+
+async function mockFixture(t: TestContext, provider: ManagedAiProviderClient) {
+  const f = await fixture(t, provider);
+  assert.equal((await f.browser.request('/api/mocks', { problemId: 'short-links', company: 'Meta', level: 'Senior', length: 3, mode: 'exam' })).status, 200);
+  const id = (await f.browser.bootstrap()).state.mocks[0].id;
+  // Route-level AI is not configured in this fixture, so the session is switched to the AI examiner directly.
+  await new StateRepository(f.db).mutate(f.owner, state => { state.mocks[0].grader = 'ai'; });
+  const mock = async () => (await f.browser.bootstrap()).state.mocks.find(value => value.id === id)!;
+  const answer = async (text: string) => {
+    const current = await mock();
+    assert.equal((await f.browser.request(`/api/mocks/${id}/draft`, { revision: current.revision, answer: text, integrity: { pastes: 0, focusLosses: 0 } })).status, 200);
+    return mock();
+  };
+  const enqueue = async () => f.worker.inputs.enqueue(f.worker.usage, f.worker.jobs,
+    { ...f.request, key: randomUUID(), kind: 'mock', sourceId: id, expectedRevision: (await mock()).revision }, f.aiConfig.costCeilingMicros);
+  return { ...f, id, mock, answer, enqueue };
+}
+
+const turnOne = 'First, requirements: users create short links and anyone resolves them. I assume 10k redirects per second at peak.';
+const turnTwo = 'A counter encoded in base62 avoids collisions instead of hashing, and a cache absorbs the read path in front of the table.';
+const turnThree = 'To summarize, it is a cache-first read path over a small authoritative mapping, sharded by code.';
+
+test('a mock interview asks AI follow-ups about the answer and the examiner grades the whole transcript once', async t => {
+  const sent: { phase: string; prompt: string; data: Record<string, unknown> }[] = [];
+  const f = await mockFixture(t, {
+    async evaluate(input) {
+      const envelope = input as { prompt: { version: string }; data: Record<string, unknown> & { phase: string } };
+      sent.push({ phase: envelope.data.phase, prompt: envelope.prompt.version, data: envelope.data });
+      const result = envelope.data.phase === 'follow-up'
+        ? { kind: 'mock' as const, output: { question: sent.length === 1 ? 'You assumed 10k redirects per second: how does that shape your storage choice?' : 'Why base62 over a hash, and what does it reveal?', dimension: 'depth' } }
+        : { kind: 'mock' as const, output: { score: 72, strengths: ['Quantified load.'], improvements: ['Handle failures.'], summary: 'Solid navigation and design across the interview; depth is thin.',
+          assessment: { dimensions: [
+            { id: 'navigation', rating: 'at' as const, evidence: ['I assume 10k redirects per second at peak'], rationale: 'Quantified scale in turn one.' },
+            { id: 'solution', rating: 'at' as const, evidence: ['a cache absorbs the read path in front of the table'], rationale: 'Turn two names the read path.' },
+            { id: 'depth', rating: 'below' as const, evidence: ['A counter encoded in base62 avoids collisions instead of hashing'], rationale: 'One trade-off, no failure handling.', advice: 'Say what breaks first at ten times the load and how you would detect it.' },
+            { id: 'communication', rating: 'above' as const, evidence: ['multi-region failover drills every quarter'], rationale: 'Fabricated.' },
+          ] } } };
+      return { result, resultHash: digest(encodePayload(result)), actualCostMicros: 50 };
+    },
+  });
+  await f.answer(turnOne);
+  const first = await f.enqueue();
+  assert.deepEqual(await f.worker.processNext(), { state: 'completed', operationId: first.operationId });
+  let mock = await f.mock();
+  assert.equal(mock.turns.length, 1);
+  assert.equal(mock.question, 'You assumed 10k redirects per second: how does that shape your storage choice?');
+  assert.equal(mock.turns[0].feedback.source, 'rubric');
+  assert.ok(mock.exam && mock.exam.turnStartedAt > mock.createdAt);
+  assert.equal(mock.turns[0].exam?.limitSeconds, 600);
+  assert.equal(sent[0].phase, 'follow-up');
+  assert.equal(sent[0].prompt, 'managed-ai-interviewer-v1');
+  assert.equal(sent[0].data.answer, turnOne);
+  assert.equal((sent[0].data.exercise as { id: string }).id, 'short-links');
+  assert.ok(!JSON.stringify(sent[0].data).includes('"keywords":'));
+
+  await f.answer(turnTwo);
+  const second = await f.enqueue();
+  assert.deepEqual(await f.worker.processNext(), { state: 'completed', operationId: second.operationId });
+  assert.deepEqual((sent[1].data.transcript as { answer: string }[]).map(turn => turn.answer), [turnOne]);
+
+  mock = await f.answer(turnThree);
+  await assert.rejects(f.enqueue(), (error: { status?: number }) => error.status === 409);
+  assert.equal((await f.browser.request(`/api/mocks/${f.id}/advance`, { revision: mock.revision })).status, 200);
+  mock = await f.mock();
+  assert.ok(mock.completedAt);
+  assert.equal(mock.assessment, undefined);
+
+  const grade = await f.enqueue();
+  assert.deepEqual(await f.worker.processNext(), { state: 'completed', operationId: grade.operationId });
+  assert.equal(sent[2].phase, 'grade');
+  assert.equal(sent[2].prompt, 'managed-ai-examiner-v3');
+  assert.deepEqual((sent[2].data.transcript as { answer: string }[]).map(turn => turn.answer), [turnOne, turnTwo, turnThree]);
+  assert.equal((sent[2].data.exercise as { id: string }).id, 'short-links');
+  const assessment = (await f.mock()).assessment;
+  assert.equal(assessment?.scope, 'session');
+  assert.equal(assessment?.judge, 'ai');
+  assert.equal(assessment?.summary, 'Solid navigation and design across the interview; depth is thin.');
+  assert.deepEqual(assessment?.dimensions.map(d => [d.id, d.rating]), [['navigation', 'at'], ['solution', 'at'], ['depth', 'below'], ['communication', 'insufficient']]);
+  assert.equal(assessment?.dimensions.find(d => d.id === 'depth')?.advice, 'Say what breaks first at ten times the load and how you would detect it.');
+  assert.equal(assessment?.dimensions.find(d => d.id === 'navigation')?.advice, undefined);
+  await assert.rejects(f.enqueue(), (error: { status?: number }) => error.status === 409);
+});
+
+test('newer saved work supersedes an AI follow-up: it is settled at its measured cost, not left unknown, and never applied', async t => {
+  let enteredResolve: (() => void) | undefined, releaseResolve: (() => void) | undefined;
+  const entered = new Promise<void>(resolve => { enteredResolve = resolve; });
+  const release = new Promise<void>(resolve => { releaseResolve = resolve; });
+  const f = await mockFixture(t, {
+    async evaluate() {
+      enteredResolve?.();
+      await release;
+      const result = { kind: 'mock' as const, output: { question: 'A late follow-up that must not replace the rubric question.' } };
+      return { result, resultHash: digest(encodePayload(result)), actualCostMicros: 40 };
+    },
+  });
+  const mock = await f.answer(turnOne);
+  const intent = await f.enqueue();
+  const pending = f.worker.processNext();
+  await entered;
+  assert.equal((await f.browser.request(`/api/mocks/${f.id}/advance`, { revision: mock.revision })).status, 200);
+  const advanced = await f.mock();
+  releaseResolve?.();
+  assert.deepEqual(await pending, { state: 'completed', operationId: intent.operationId });
+  assert.deepEqual(await f.mock(), advanced);
+  assert.notEqual(advanced.question, 'A late follow-up that must not replace the rubric question.');
+  const reservation = await f.db.prepare('SELECT state,actual_cost FROM ai_usage_reservations WHERE id=?').get(intent.reservationId);
+  assert.equal(reservation?.state, 'consumed');
+  assert.equal(Number(reservation?.actual_cost), 40);
+  assert.equal((await f.worker.jobs.operation(intent.operationId)).receipt?.status, 'superseded');
 });

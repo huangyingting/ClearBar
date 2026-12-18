@@ -3,16 +3,15 @@ import { z } from 'zod';
 import type { Capability } from '../../shared/access';
 import { companies, getTrack, levels, problems, quizQuestions, quizTopics, tracks } from '../../shared/catalog';
 import { assessAnswer, courseCompletion } from '../../shared/domain';
-import { assessEvidence, attemptEvidenceText, mockEvidenceText, projectEvidenceText, sessionAssessment } from '../../shared/assessment';
+import { assessEvidence, attemptEvidenceText, projectEvidenceText, sessionAssessment } from '../../shared/assessment';
+import { recordMockTurn } from '../../shared/interview';
 import { aiCollaborationRubric } from '../../shared/rubrics';
 import { courses } from '../../shared/courses';
 import {
   chooseQuestions,
   customQuestionPool,
-  examTurnFields,
   examTurnSeconds,
   makePlanTasks,
-  mockTurnProblem,
   nextMockQuestion,
   projectPatch,
   sourcePathIssue,
@@ -31,6 +30,7 @@ import { StateRepository } from '../db/state-repository';
 import { Entitlements } from '../entitlements';
 import { HttpError } from '../http-error';
 import { digest, encodePayload } from '../jobs/schema';
+import { nextAiCapability } from './ai';
 import { assertAccountSession } from './identity';
 
 const activeStatus = ['active'] as const;
@@ -91,8 +91,9 @@ const mockSchema = z.strictObject({
   problemId: z.string().min(1).max(200),
   company: z.enum(companies),
   level: z.enum(levels),
-  length: z.union([z.literal(3), z.literal(5)]),
+  length: z.union([z.literal(3), z.literal(5), z.literal(8)]),
   mode: z.enum(['practice', 'exam']).optional().default('practice'),
+  grader: z.enum(['ai', 'local']).optional().default('local'),
 });
 const mockDraftSchema = z.strictObject({
   revision,
@@ -415,9 +416,10 @@ export async function evaluateAttempt(request: Request, id: string, input: unkno
 }
 
 export async function createMock(request: Request, input: unknown) {
-  const value = checked(mockSchema, input, 'Choose a known problem, company, level and three or five interview turns.');
+  const value = checked(mockSchema, input, 'Choose a known problem, company, level, examiner and three, five or eight interview turns.');
   const problem = problems.find(candidate => candidate.id === value.problemId);
   if (!problem) throw new HttpError(404, 'Practice problem not found.');
+  if (value.grader === 'ai' && !nextAiCapability()) throw new HttpError(400, 'The AI examiner is not available in this studio; choose the local evidence check.');
   const session: MockSession = {
     id: randomUUID(),
     problemId: problem.id,
@@ -432,6 +434,7 @@ export async function createMock(request: Request, input: unknown) {
     revision: 0,
     turns: [],
     createdAt: new Date().toISOString(),
+    grader: value.grader,
   };
   if (value.mode === 'exam') {
     session.exam = { turnLimitSeconds: examTurnSeconds(value.length), turnStartedAt: session.createdAt, draft: { pastes: 0, focusLosses: 0 } };
@@ -474,7 +477,13 @@ export async function saveMockDraft(request: Request, id: string, input: unknown
   });
 }
 
-export async function respondToMock(request: Request, id: string, input: unknown) {
+/**
+ * Saves the current answer as a turn without waiting for AI. Before the final
+ * turn, the rubric template asks the follow-up (the fallback when the AI
+ * interviewer is unavailable). The final answer completes the interview: the
+ * local check grades it at once, and an AI-graded interview awaits the examiner.
+ */
+export async function advanceMock(request: Request, id: string, input: unknown) {
   const mockId = checked(identifier, id, 'Invalid mock interview.');
   const value = checked(finishSchema, input, 'Provide the saved interview revision.');
   return mutateState(request, 'mock.create', state => {
@@ -488,22 +497,13 @@ export async function respondToMock(request: Request, id: string, input: unknown
     }
     const problem = problems.find(candidate => candidate.id === session.problemId);
     if (!problem) throw new Error('The saved mock interview problem is unavailable.');
-    const feedback = { ...assessAnswer(mockTurnProblem(problem, session), session.draft),
-      assessment: assessEvidence(problem, session.level, mockEvidenceText(session.draft, session.board)) };
-    session.turns.push({
-      question: session.question,
-      focus: session.focus,
-      answer: session.draft,
-      feedback,
-      ...examTurnFields(session),
-      ...(session.board ? { board: structuredClone(session.board) } : {}),
-    });
-    session.draft = '';
-    session.revision += 1;
-    if (session.turns.length === session.length) {
+    recordMockTurn(problem, session);
+    if (session.turns.length >= session.length) {
       session.completedAt = new Date().toISOString();
-      const assessment = sessionAssessment(problem, session);
-      if (assessment) session.assessment = assessment;
+      if (session.grader !== 'ai') {
+        const assessment = sessionAssessment(problem, session);
+        if (assessment) session.assessment = assessment;
+      }
       state.recognition += 10;
     } else {
       Object.assign(session, nextMockQuestion(problem, session));

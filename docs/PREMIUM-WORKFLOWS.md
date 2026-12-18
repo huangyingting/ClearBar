@@ -47,25 +47,46 @@ from the answer. It rates each dimension `insufficient` (nothing quotable),
 `below`, `approaching`, `at` or `above` the target level's bar. The verdict is
 never "at the bar" while any dimension is below the bar or has no evidence.
 
-Signals accumulate over an interview, so the server assesses the whole session
-when the final turn is saved and stores it on the session. After an assessed
-turn, the next follow-up probes the weakest dimension that has not been probed
-yet. The report shows the verdict, up to three dimensions that would keep the
+Signals accumulate over an interview, so an interview is always graded as a
+whole. Setup chooses the examiner:
+
+- With the **AI examiner** (shown only when managed AI is configured, and only
+  after the candidate consents for the whole interview):
+  - Each answer before the final turn is followed by one interviewer call. It
+    asks a single follow-up grounded in that answer and steered toward the
+    weakest rubric dimension the candidate has not shown yet.
+  - The final answer completes the interview at once. One examiner call then
+    grades the whole transcript against the original brief, and the session
+    stays "awaiting grade" until that result is published.
+- The **local evidence check** grades the whole session when the final turn is
+  saved.
+
+Every turn also keeps a local check of its own answer. When the AI
+interviewer does not answer within about a minute, the client cancels the
+request if it has not been sent. The turn then continues with the rubric
+follow-up, which probes the weakest dimension not yet probed. A late AI
+result is settled but never applied over the newer turn. When grading fails,
+the interview stays saved with a **Grade the interview** action, and it counts
+toward nothing until it is graded. The report shows the verdict, up to three dimensions that would keep the
 answer below the bar (each with the failure pattern, the level expectation, a
 quote or its absence, and a lesson and a quiz), evidence for every dimension,
 and changes since the previous completed session with the same rubric and
 level. Legacy sessions keep their original report.
 
 Without managed AI, the assessment is a local evidence check, labeled "not AI".
-With managed AI (input policy `sandbox-ai-input-v2`), the examiner prompt
+With managed AI (input policy `sandbox-ai-input-v3`), the examiner prompt
 receives the rubric brief for the target level: each dimension's expectation,
-failure pattern and signals. It returns a rating, up to two verbatim quotes and
-a one-sentence rationale per dimension. The server (`verifyJudgedAssessment`)
+failure pattern and signals. For an interview, it also receives the whole
+transcript and the final whiteboard. It returns a rating, up to two verbatim
+quotes, a one-sentence rationale and, for a dimension below the bar, one
+sentence of advice per dimension. The report labels that advice as an examiner
+suggestion, not evidence. The server (`verifyJudgedAssessment`)
 keeps only quotes it finds in the candidate's own text (whitespace and
 typographic quotes normalized, at least eight characters). It drops ratings
 without a verified quote to `insufficient`, ignores unknown dimensions, and
-computes the verdict itself. An AI-judged interview credits each dimension with
-its best evidence-backed rating across turns. Neither judge predicts any
+computes the verdict itself. Sessions graded before `v3` judged each turn
+separately and kept each dimension's best rating. They are marked as such, and
+readiness does not count them. Neither judge predicts any
 company's decision. Practice attempts and project reviews carry the same kind
 of assessment; projects use the `ai-collaboration-v1` rubric. Optional `assessment`
 fields are forward-compatible. Rolling back to a build without them would

@@ -51,14 +51,15 @@ export const budgetRowSchema = z.object({
   reserved: z.coerce.number().pipe(amount), consumed: z.coerce.number().pipe(amount),
 });
 
-export const sandboxInputPolicy = 'sandbox-ai-input-v2' as const;
+export const sandboxInputPolicy = 'sandbox-ai-input-v3' as const;
 /** Retained snapshots under earlier policies are rejected explicitly, never reinterpreted. */
-export const retiredInputPolicies = ['sandbox-ai-input-v1'] as const;
+export const retiredInputPolicies = ['sandbox-ai-input-v1', 'sandbox-ai-input-v2'] as const;
 const modelSchema = z.strictObject({ id: identifier, revision: identifier });
 const promptSchema = z.strictObject({ version: identifier, text: z.string().min(1).max(8000) });
 export const inputPolicySchema = z.strictObject({
   id: z.literal(sandboxInputPolicy), model: modelSchema,
-  prompts: z.strictObject({ tutor: promptSchema, feedback: promptSchema, mock: promptSchema, project: promptSchema }),
+  /** mock grades a whole interview; interviewer asks a mock interview's follow-ups. */
+  prompts: z.strictObject({ tutor: promptSchema, feedback: promptSchema, mock: promptSchema, interviewer: promptSchema, project: promptSchema }),
   maxInputBytes: z.number().int().min(1000).max(131072),
 });
 export type InputPolicy = z.input<typeof inputPolicySchema>;

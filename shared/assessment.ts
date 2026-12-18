@@ -103,7 +103,7 @@ export function mockEvidenceText(answer: string, board?: Whiteboard) {
   return drawn ? `${answer}\n${drawn}` : answer;
 }
 
-export interface JudgedDimension { id: string; rating: BarRating; evidence: string[]; rationale?: string }
+export interface JudgedDimension { id: string; rating: BarRating; evidence: string[]; rationale?: string; advice?: string }
 const minimumQuote = 8;
 function normalized(text: string) {
   return text.toLowerCase().replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim();
@@ -127,13 +127,15 @@ export function verifyJudgedAssessment(rubric: Rubric, level: Level, judged: Jud
     const evidence = (judgement?.evidence ?? []).map(item => item.trim())
       .filter(item => quoteFound(evidenceText, item)).slice(0, 2).map(quote);
     const rating: BarRating = !judgement || !evidence.length || judgement.rating === 'insufficient' ? 'insufficient' : judgement.rating;
+    const advice = ratingOrder.indexOf(rating) < ratingOrder.indexOf('at') ? judgement?.advice?.trim().slice(0, 400) : undefined;
     return { id: dimension.id, rating, signals: [], evidence: rating === 'insufficient' ? [] : evidence,
-      ...(judgement?.rationale?.trim() ? { rationale: judgement.rationale.trim().slice(0, 400) } : {}) };
+      ...(judgement?.rationale?.trim() ? { rationale: judgement.rationale.trim().slice(0, 400) } : {}),
+      ...(advice ? { advice } : {}) };
   });
   return { rubric: rubric.id, level, judge: 'ai', verdict: verdictFor(dimensions), dimensions };
 }
 
-/** An AI-judged interview credits each dimension with its best evidence-backed rating from any turn. */
+/** Earlier per-turn AI grading credited each dimension with its best rating from any turn; kept only to read those sessions. */
 function mergeJudged(rubric: Rubric, level: Level, assessments: Assessment[]): Assessment {
   const dimensions = rubric.dimensions.map(dimension => assessments
     .map(assessment => assessment.dimensions.find(d => d.id === dimension.id))
@@ -143,14 +145,22 @@ function mergeJudged(rubric: Rubric, level: Level, assessments: Assessment[]): A
   return { rubric: rubric.id, level, judge: 'ai', verdict: verdictFor(dimensions), dimensions };
 }
 
-/** Signals accumulate across an interview, so the session is assessed over every saved answer. */
-export function sessionAssessment(problem: Problem, session: Pick<MockSession, 'level' | 'turns'>): Assessment | null {
+/**
+ * Everything the candidate said and drew in an interview: every answer plus
+ * the final whiteboard. The examiner's quotes are verified against this text.
+ */
+export function transcriptEvidenceText(session: Pick<MockSession, 'turns' | 'board'>) {
+  return mockEvidenceText(session.turns.map(turn => turn.answer).join('\n'), session.turns.at(-1)?.board ?? session.board);
+}
+
+/** The local evidence check over a whole interview, from the turn-level checks saved with each answer. */
+export function sessionAssessment(problem: Problem, session: Pick<MockSession, 'level' | 'turns' | 'board'>): Assessment | null {
   if (!session.turns.length || session.turns.some(turn => !turn.feedback.assessment)) return null;
   const rubric = rubricById(session.turns[0].feedback.assessment!.rubric);
   if (!rubric) return null;
   const assessments = session.turns.map(turn => turn.feedback.assessment!);
   if (assessments.every(assessment => assessment.judge === 'ai' && assessment.rubric === rubric.id)) return mergeJudged(rubric, session.level, assessments);
-  return assessEvidence(problem, session.level, mockEvidenceText(session.turns.map(turn => turn.answer).join('\n'), session.turns[session.turns.length - 1].board), rubric);
+  return assessEvidence(problem, session.level, transcriptEvidenceText(session), rubric);
 }
 
 export function rankDimensions(assessment: Assessment) {

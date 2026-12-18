@@ -68,7 +68,7 @@ export class ManagedAiWorker {
       dispatched = true;
       await this.jobs.assertReservedAiClaim(this.usage, claim, signal);
       const completion = await this.provider.evaluate(prepared.input, signal);
-      let publication: { kind: string; sourceId: string; revision: number } | undefined;
+      let publication: { kind: string; sourceId: string; revision: number | null; superseded?: true } | undefined;
       await this.jobs.finishReservedAi(this.usage, claim, async (db, current) => {
         await this.usage.completeNative(db, current, {
           resultHash: completion.resultHash,
@@ -78,7 +78,8 @@ export class ManagedAiWorker {
           publication = await this.inputs.publish(admission.owner, current.id, completion.result);
         });
         if (!publication) throw new Error('Managed AI publication did not produce a receipt.');
-        return { status: 'published', ...publication, resultHash: completion.resultHash };
+        const { superseded, ...receipt } = publication;
+        return { status: superseded ? 'superseded' : 'published', ...receipt, resultHash: completion.resultHash };
       }, signal);
       return { state: 'completed' as const, operationId: operation.id };
     } catch (error) {

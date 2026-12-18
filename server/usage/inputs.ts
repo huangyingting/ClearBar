@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { problems } from '../../shared/catalog';
-import { assessEvidence, attemptEvidenceText, mockEvidenceText, projectEvidenceText, sessionAssessment, verifyJudgedAssessment, whiteboardText } from '../../shared/assessment';
+import { assessEvidence, attemptEvidenceText, projectEvidenceText, transcriptEvidenceText, verifyJudgedAssessment, whiteboardText } from '../../shared/assessment';
+import { exerciseBrief, followUpInput, gradeInput, recordMockTurn, type MockPhase } from '../../shared/interview';
 import { aiCollaborationRubric, rubricBrief, rubricFor, type Rubric } from '../../shared/rubrics';
 import { emptyState } from '../../shared/domain';
-import { examTurnFields, mockTurnProblem, nextMockQuestion, projectPatch, sourcePathIssue, startExamTurn } from '../../shared/premium';
-import type { Feedback, Level, PracticeProblem, Problem } from '../../shared/types';
+import { nextMockQuestion, projectPatch, sourcePathIssue, startExamTurn } from '../../shared/premium';
+import type { Feedback, Level, Problem } from '../../shared/types';
 import type { Capability } from '../../shared/access';
 import { managedAiResultSchema, type ManagedAiResult } from '../ai/schema';
 import type { Database } from '../db/connection';
@@ -33,9 +34,10 @@ function judgedFeedback(output: AiFeedback, rubric: Rubric, level: Level, eviden
     : problem ? assessEvidence(problem, level, evidenceText, rubric) : undefined;
   return { ...feedback, source: 'ai', ...(assessment ? { assessment } : {}) };
 }
-function brief(problem: Problem): PracticeProblem {
-  const { keywords: _keywords, workedCase: _case, solution: _solution, ...value } = problem;
-  return value;
+const brief = exerciseBrief;
+/** A mock interview has two prompts: the interviewer between turns and the examiner for the whole transcript. */
+function promptKey(kind: InputRequest['kind'], data: unknown): keyof InputPolicy['prompts'] {
+  return kind === 'mock' && (data as { phase?: MockPhase } | null)?.phase === 'follow-up' ? 'interviewer' : kind;
 }
 
 export class SandboxInputs {
@@ -118,19 +120,22 @@ export class SandboxInputs {
           rubric: rubricBrief(rubricFor(problem.track), attempt.level) };
       } else {
         const mock = state.mocks[0];
-        if (mock.completedAt || ![3, 5].includes(mock.length) || mock.turns.length >= mock.length ||
-          mock.turns.length > 0 && (mock.focus < 0 || mock.focus >= problem.keywords.length)) {
-          throw new HttpError(409, 'The saved mock turn is finished or inconsistent; do not reconstruct an imagined turn.');
+        if (mock.completedAt) {
+          if (mock.assessment || !mock.turns.length || mock.turns.length !== mock.length) {
+            throw new HttpError(409, 'This interview is already graded or incomplete; it cannot be graded again.');
+          }
+          data = gradeInput(problem, mock);
+        } else {
+          if (![3, 5, 8].includes(mock.length) || mock.turns.length + 1 >= mock.length ||
+            mock.turns.length > 0 && (mock.focus < 0 || mock.focus >= problem.keywords.length)) {
+            throw new HttpError(409, 'Only a saved answer before the final turn receives an interviewer follow-up; the final answer completes the interview.');
+          }
+          if (mock.draft.trim().length < 30) throw new HttpError(400, 'Save an interview answer before preparing its exact turn.');
+          data = followUpInput(problem, mock);
         }
-        if (mock.draft.trim().length < 30) throw new HttpError(400, 'Save an interview answer before preparing its exact turn.');
-        data = { exercise: brief(mockTurnProblem(problem, mock)), level: mock.level, company: mock.company,
-          question: mock.question, answer: mock.draft, turn: mock.turns.length,
-          previousResponses: mock.turns.map(turn => ({ question: turn.question, answer: turn.answer })),
-          ...(mock.board?.nodes.length ? { whiteboard: whiteboardText(mock.board) } : {}),
-          rubric: rubricBrief(rubricFor(problem.track), mock.level) };
       }
     }
-    const prompt = this.policy.prompts[request.kind];
+    const prompt = this.policy.prompts[promptKey(request.kind, data)];
     const envelope = inputEnvelopeSchema.parse({ authority: this.policy.id, policyHash: this.policyHash, model: this.policy.model,
       prompt: { ...prompt, hash: digest(prompt.text) },
       source: { kind: request.kind, id: request.sourceId, revision, hash, contentVersion }, data });
@@ -155,7 +160,7 @@ export class SandboxInputs {
     if (digest(row.payload) !== row.input_hash || Buffer.byteLength(row.payload) > this.policy.maxInputBytes ||
       encodePayload(envelope, 131072) !== row.payload || envelope.policyHash !== this.policyHash ||
       encodePayload(envelope.model) !== encodePayload(this.policy.model) ||
-      encodePayload(envelope.prompt) !== encodePayload({ ...this.policy.prompts[row.kind], hash: digest(this.policy.prompts[row.kind].text) }) ||
+      encodePayload(envelope.prompt) !== encodePayload({ ...this.policy.prompts[promptKey(row.kind, envelope.data)], hash: digest(this.policy.prompts[promptKey(row.kind, envelope.data)].text) }) ||
       envelope.source.kind !== row.kind || envelope.source.id !== row.source_id || envelope.source.revision !== row.source_revision ||
       envelope.source.hash !== row.source_hash) {
       throw new HttpError(409, 'Private input bytes or model/prompt/source provenance changed.');
@@ -233,10 +238,16 @@ export class SandboxInputs {
       const saved = this.row(raw);
       if (saved.row.kind !== result.kind) throw new HttpError(409, 'Managed AI output belongs to another saved workflow.');
       await this.access(saved.command.request);
-      const current = await this.source(saved.command.request);
-      if (current.payload !== saved.row.payload) {
-        throw new HttpError(409, 'Saved work changed before managed AI publication; the newer work was not overwritten.');
+      // Newer saved work wins: the result is not applied, and its measured cost is settled rather than left unknown.
+      const superseded = { kind: result.kind, sourceId: saved.row.source_id, revision: null, superseded: true as const };
+      let current;
+      try {
+        current = await this.source(saved.command.request);
+      } catch (error) {
+        if (error instanceof HttpError && error.status === 409) return superseded;
+        throw error;
       }
+      if (current.payload !== saved.row.payload) return superseded;
       const states = new StateRepository(this.db);
       let revision = saved.row.source_revision;
       await states.mutate(owner, state => {
@@ -254,31 +265,29 @@ export class SandboxInputs {
           revision = attempt.revision;
         } else if (result.kind === 'mock') {
           const mock = state.mocks.find(value => value.id === saved.row.source_id);
-          if (!mock || mock.completedAt || mock.revision !== saved.row.source_revision || mock.draft.trim().length < 30) {
-            throw new HttpError(409, 'The saved mock turn changed before managed AI publication.');
+          if (!mock || mock.revision !== saved.row.source_revision) {
+            throw new HttpError(409, 'The saved mock interview changed before managed AI publication.');
           }
           const problem = problems.find(value => value.id === mock.problemId);
           if (!problem) throw new Error('The saved mock exercise is unavailable.');
-          mock.turns.push({
-            question: mock.question,
-            focus: mock.focus,
-            answer: mock.draft,
-            feedback: judgedFeedback(result.output, rubricFor(problem.track), mock.level, mockEvidenceText(mock.draft, mock.board), problem),
-            ...examTurnFields(mock),
-            ...(mock.board ? { board: structuredClone(mock.board) } : {}),
-          });
-          mock.draft = '';
-          mock.revision += 1;
-          revision = mock.revision;
-          if (mock.turns.length === mock.length) {
-            mock.completedAt = new Date().toISOString();
-            const assessment = sessionAssessment(problem, mock);
-            if (assessment) mock.assessment = assessment;
-            state.recognition += 10;
-          } else {
-            Object.assign(mock, nextMockQuestion(problem, mock));
+          const output = result.output;
+          if ((saved.envelope.data as { phase?: MockPhase }).phase === 'follow-up') {
+            if (!('question' in output) || mock.completedAt || mock.draft.trim().length < 30) {
+              throw new HttpError(409, 'The saved mock turn changed before managed AI publication.');
+            }
+            recordMockTurn(problem, mock);
+            mock.focus = nextMockQuestion(problem, mock).focus;
+            mock.question = output.question;
             startExamTurn(mock, new Date().toISOString());
+          } else {
+            if (!('assessment' in output) || !output.assessment || !mock.completedAt || mock.assessment) {
+              throw new HttpError(409, 'The saved mock interview changed before managed AI grading was published.');
+            }
+            const judged = verifyJudgedAssessment(rubricFor(problem.track), mock.level, output.assessment.dimensions, transcriptEvidenceText(mock));
+            mock.assessment = { ...judged, scope: 'session', summary: output.summary.slice(0, 1000) };
+            mock.revision += 1;
           }
+          revision = mock.revision;
         } else if (result.kind === 'project') {
           const project = state.projects.find(value => value.id === saved.row.source_id);
           if (!project || project.revision !== saved.row.source_revision) {

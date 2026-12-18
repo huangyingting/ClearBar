@@ -13,7 +13,7 @@ export interface ManagedAiReceipt {
 export interface ManagedAiStatus {
   operationId: string;
   kind: 'tutor' | 'feedback' | 'mock' | 'project';
-  state: 'queued' | 'running' | 'unknown' | 'completed' | 'cancelled' | 'failed';
+  state: 'queued' | 'running' | 'unknown' | 'completed' | 'superseded' | 'cancelled' | 'failed';
   createdAt: string;
   completedAt: string | null;
   result?: { sourceId: string | null; revision: number | null };
@@ -34,9 +34,9 @@ export async function request<T>(url: string, data?: unknown, method?: string, s
   if (url === '/api/bootstrap') csrfToken = payload && typeof payload === 'object' && 'csrf' in payload && typeof payload.csrf === 'string' ? payload.csrf : undefined;
   return payload as T;
 }
-export async function waitForManagedAi(operationId: string, signal?: AbortSignal) {
-  // About three minutes: the provider alone may take 45 seconds, plus queue time.
-  for (let attempt = 0; attempt < 90; attempt += 1) {
+export async function waitForManagedAi(operationId: string, signal?: AbortSignal, polls = 90) {
+  // By default about three minutes: the provider alone may take 45 seconds, plus queue time.
+  for (let attempt = 0; attempt < polls; attempt += 1) {
     signal?.throwIfAborted();
     if (attempt) await new Promise<void>((resolve, reject) => {
       const aborted = () => {
@@ -54,6 +54,7 @@ export async function waitForManagedAi(operationId: string, signal?: AbortSignal
     if (status.state === 'completed') return status;
     if (status.state === 'unknown') throw new Error('The provider outcome is unknown. Your saved work is unchanged and support can reconcile this request.');
     if (status.state === 'cancelled') throw new Error('The request was cancelled before provider dispatch. Your saved work is unchanged.');
+    if (status.state === 'superseded') throw new Error('Your saved work changed while the AI was working, so its result was not applied.');
     if (status.state === 'failed') throw new Error('The managed AI request could not run. Your saved work is unchanged.');
   }
   throw new Error('Feedback is still queued. Your saved work is safe; return later to refresh its status.');

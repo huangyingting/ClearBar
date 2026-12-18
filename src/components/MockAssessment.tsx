@@ -25,6 +25,11 @@ function Delta({ value }: { value: number }) {
   return <span className="assessment-delta"><Minus size={14} aria-hidden="true" />Unchanged</span>;
 }
 
+/** The examiner's suggestion is not a quote, so it is labelled apart from the evidence. */
+function Advice({ text }: { text: string }) {
+  return <p className="assessment-advice"><span className="eyebrow">WHAT WOULD MEET THE BAR · EXAMINER SUGGESTION</span>{text}</p>;
+}
+
 export function AssessmentReport({ assessment, track, previous }: { assessment: Assessment; track: string; previous?: Assessment }) {
   const rubric = rubricById(assessment.rubric);
   if (!rubric) return null;
@@ -35,8 +40,9 @@ export function AssessmentReport({ assessment, track, previous }: { assessment: 
       <span className="eyebrow">{assessment.level.toUpperCase()} BAR · {rubric.title.toUpperCase()}</span>
       <h2 id="assessment-verdict">{ratingLabels[assessment.verdict]}</h2>
       <p>Measured against the published <strong>{assessment.rubric}</strong> rubric for {assessment.level} answers. A signal counts only when it can be quoted from your answers; anything not said earns no credit.</p>
+      {assessment.summary && <p className="assessment-summary">{assessment.summary}</p>}
       <p className="fine-print">{assessment.judge === 'ai'
-        ? "AI examiner judged against this rubric. The server kept only quotes it found verbatim in your answers; a rating without one earns no credit, and the verdict is computed from the ratings, not taken from the model. Not a prediction of any company's decision."
+        ? `AI examiner judged ${assessment.scope === 'session' ? 'the whole interview' : 'each answer'} against this rubric. The server kept only quotes it found verbatim in your answers; a rating without one earns no credit, and the verdict is computed from the ratings, not taken from the model. Not a prediction of any company's decision.`
         : "Local evidence check, not AI. This compares your words with the rubric. It is not a prediction of any company's decision."} <Link to="/evaluation">How we check the examiner</Link></p>
     </section>
     {failing.length > 0 && <section className="panel assessment-failing" aria-labelledby="assessment-failing">
@@ -49,6 +55,7 @@ export function AssessmentReport({ assessment, track, previous }: { assessment: 
           <p><span className="eyebrow">THE {assessment.level.toUpperCase()} BAR</span> {d.expectations[assessment.level]}</p>
           {item.evidence.length ? <blockquote>{item.evidence[0]}</blockquote> : <p className="fine-print">Nothing in your answers showed this signal.</p>}
           {item.rationale && <p className="assessment-rationale">{item.rationale}</p>}
+          {item.advice && <Advice text={item.advice} />}
           <div className="assessment-links"><Link className="text-link" to={`/learn/${fix.lesson}`}>Study the lesson <ArrowRight size={14} /></Link><Link className="text-link" to={`/quiz/${fix.quiz}`}>Check with a quiz <ArrowRight size={14} /></Link></div>
         </li>;
       })}</ol>
@@ -62,6 +69,7 @@ export function AssessmentReport({ assessment, track, previous }: { assessment: 
           <p className="fine-print">{d.expectations[assessment.level]}</p>
           {item.evidence.map(quote => <blockquote key={quote}>{quote}</blockquote>)}
           {item.rationale && <p className="assessment-rationale">{item.rationale}</p>}
+          {item.advice && item.rating === 'approaching' && <Advice text={item.advice} />}
           {assessment.judge !== 'ai' && <p className="assessment-signals">{d.signals.map(signal => <span key={signal.id} className={item.signals.includes(signal.id) ? 'seen' : ''}>{item.signals.includes(signal.id) ? '✓' : '○'} {signal.label}</span>)}</p>}
         </article>;
       })}

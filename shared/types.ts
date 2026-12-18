@@ -235,6 +235,8 @@ export interface DimensionAssessment {
   evidence: string[];
   /** The examiner's one-sentence reason, when an AI examiner judged this dimension. */
   rationale?: string;
+  /** For a dimension below the bar: what an answer at the bar would have added. A suggestion, not evidence. */
+  advice?: string;
 }
 export interface Assessment {
   rubric: string;
@@ -243,6 +245,10 @@ export interface Assessment {
   judge?: 'ai';
   verdict: Exclude<BarRating, 'insufficient'>;
   dimensions: DimensionAssessment[];
+  /** 'session': one judgement over a whole interview transcript. Absent for single answers and earlier per-turn grading. */
+  scope?: 'session';
+  /** The examiner's overall summary of a graded interview. */
+  summary?: string;
 }
 export interface Feedback {
   score: number;
@@ -343,7 +349,13 @@ export interface MockSession {
   turns: MockTurn[];
   createdAt: string;
   completedAt?: string;
-  /** Whole-session evidence assessment, computed on the server when the final turn is saved. */
+  /**
+   * Who grades the interview, chosen at setup: the AI examiner (with the
+   * candidate's consent) grades the whole transcript once it is complete;
+   * the local evidence check grades it immediately. Absent on older sessions.
+   */
+  grader?: 'ai' | 'local';
+  /** Whole-session assessment. An AI-graded interview is complete but ungraded until the examiner's result is published. */
   assessment?: Assessment;
   board?: Whiteboard;
   /** Exam conditions: a per-turn countdown that cannot be paused, with paste blocked. */

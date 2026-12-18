@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, CalendarDays, Check, ClipboardCheck, Code2, Download, MessageSquare, Target, Volume2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { awaitingGrade } from '../../shared/interview';
 import { Link, useNavigate, useSearchParams } from '../navigation';
 import { companies, levels, practiceLabels, problems } from "../../shared/public-catalog";
 import { companyProblems, examTurnSeconds, mockReport, planTaskComplete, usesWhiteboard } from '../../shared/premium';
@@ -49,13 +50,14 @@ function MockSetup() {
   const fresh = companyProblems(initialCompany).find(p => !recent.has(p.id)) ?? companyProblems(initialCompany)[0] ?? problems[0];
   const [problemId, setProblemId] = useState(params.get('problem') || fresh.id), [company, setCompany] = useState(initialCompany);
   const [level, setLevel] = useState(params.get('level') || target?.level || 'Senior'), [length, setLength] = useState('3'), [track, setTrack] = useState('all'), [mode, setMode] = useState(params.get('mode') === 'practice' ? 'practice' : 'exam');
+  const [grader, setGrader] = useState(data.capabilities.ai ? 'ai' : 'local'), [aiConsent, setAiConsent] = useState(false);
   const list = problems.filter(p => track === 'all' || p.track === track);
   const invalid = !problems.some(p => p.id === problemId) || !companies.includes(company) || !levels.some(l => l === level);
   if (invalid) return <NotFound />;
   return <>
     <PageHeading eyebrow="MOCK INTERVIEW" title="Rehearse the real interview." description="Answer under exam conditions. The interviewer follows up on what you leave out, and the report shows whether you would pass at your level and exactly what would not." />
     <PremiumAccess><div className="two-column"><form className="panel premium-form" onSubmit={e => { e.preventDefault(); void act(async () => {
-      const result = await request<{ state: UserState; session: MockSession }>('/api/mocks', { problemId, company, level, length: Number(length), mode });
+      const result = await request<{ state: UserState; session: MockSession }>('/api/mocks', { problemId, company, level, length: Number(length), mode, grader: data.capabilities.ai ? grader : 'local' });
       setState(result.state); navigate(`/premium/mock/${result.session.id}`);
     }); }}>
       <h2>Set the context</h2>
@@ -63,17 +65,19 @@ function MockSetup() {
       <label>Interview discipline<Select aria-label="Mock discipline" value={track} onValueChange={selectedValue => { setTrack(selectedValue); setProblemId(problems.find(p => selectedValue === 'all' || p.track === selectedValue)!.id); }} options={[{ value: "all", label: "All disciplines" }, ...Object.entries(practiceLabels).map(([id, title]) => ({ value: id, label: title }))]}/></label>
       <label>Exercise<Select aria-label="Mock exercise" value={problemId} onValueChange={selectedValue => setProblemId(selectedValue)} options={list.map(p => ({ value: p.id, label: p.title + " \u00B7 " + p.difficulty }))}/></label>
       <div className="form-grid"><label>Company context<Select aria-label="Mock company" value={company} onValueChange={selectedValue => setCompany(selectedValue)} options={companies.map(c => ({ value: c, label: c }))}/></label><label>Target level<Select aria-label="Mock level" value={level} onValueChange={selectedValue => setLevel(selectedValue)} options={levels.map(l => ({ value: l, label: l }))}/></label></div>
-      <label>Conversation length<Select aria-label="Mock length" value={length} onValueChange={selectedValue => setLength(selectedValue)} options={[{ value: "3", label: "3 turns \u00B7 focused practice" }, { value: "5", label: "5 turns \u00B7 deeper conversation" }]}/></label>
+      <label>Conversation length<Select aria-label="Mock length" value={length} onValueChange={selectedValue => setLength(selectedValue)} options={[{ value: "3", label: "3 turns \u00B7 focused practice" }, { value: "5", label: "5 turns \u00B7 deeper conversation" }, { value: "8", label: "8 turns \u00B7 a full-length interview" }]}/></label>
       <label>Conditions<Select aria-label="Mock conditions" value={mode} onValueChange={selectedValue => setMode(selectedValue)} options={[{ value: 'practice', label: 'Practice \u00B7 untimed, paste allowed' }, { value: 'exam', label: `Exam conditions \u00B7 ${examTurnSeconds(Number(length)) / 60} min per turn, no pause, no paste` }]}/></label>
-      <p className="fine-print">{data.capabilities.ai ? `An AI examiner (${data.capabilities.aiModel}) grades each answer against the level rubric; you confirm before anything is sent.` : 'A local evidence check grades each answer against the level rubric. It is not AI.'} Company context shapes the exercise choice; it is not an official interview loop.</p>
-      <button className="button" disabled={pending}>Start mock interview <ArrowRight size={16} /></button>
+      {data.capabilities.ai && <label>Examiner<Select aria-label="Mock examiner" value={grader} onValueChange={setGrader} options={[{ value: 'ai', label: `AI interviewer and examiner \u00B7 ${data.capabilities.aiModel}` }, { value: 'local', label: 'Local evidence check \u00B7 not AI' }]} /></label>}
+      {data.capabilities.ai && grader === 'ai' && <label className="checkbox-label"><input type="checkbox" checked={aiConsent} onChange={e => setAiConsent(e.target.checked)} /> Send this interview's saved answers to {data.capabilities.aiModel} for follow-up questions and one grade of the whole interview. {data.capabilities.aiPolicy?.notice}</label>}
+      <p className="fine-print">{data.capabilities.ai && grader === 'ai' ? 'The AI interviewer follows up on what you actually said, and the examiner grades the whole interview once you finish. If the AI is unavailable, the interview continues with rubric follow-ups and you can grade it later.' : data.capabilities.ai ? 'A local evidence check grades the interview against the level rubric. It is not AI, and readiness counts only AI-graded interviews in this studio.' : 'A local evidence check grades the interview against the level rubric. It is not AI.'} Company context shapes the exercise choice; it is not an official interview loop.</p>
+      <button className="button" disabled={pending || data.capabilities.ai && grader === 'ai' && !aiConsent}>Start mock interview <ArrowRight size={16} /></button>
     </form><section className="panel"><h2>Return to your conversations</h2><MockArchive /></section></div></PremiumAccess>
     {!can('mock.create') && data.state.mocks.length > 0 && <section className="panel premium-library"><h2>Your saved archive</h2><MockArchive /></section>}
   </>;
 }
 function MockArchive() {
   const { data } = useStudio();
-  return data.state.mocks.length ? <div className="premium-archive">{data.state.mocks.map(m => <Link key={m.id} to={`/premium/mock/${m.id}`}><div><strong>{problems.find(p => p.id === m.problemId)?.title}</strong><p>{m.company} · {m.level} · {m.turns.length}/{m.length} turns{m.exam ? ' · exam conditions' : ''}</p></div>{m.assessment ? <RatingBadge rating={m.assessment.verdict} /> : <Badge>{m.completedAt ? `${mockReport(m).score}/100` : 'Resume draft'}</Badge>}<ArrowRight size={16} /></Link>)}</div> : <Empty title="Your next conversation starts here" description="Saved drafts and completed reports appear in this archive." />;
+  return data.state.mocks.length ? <div className="premium-archive">{data.state.mocks.map(m => <Link key={m.id} to={`/premium/mock/${m.id}`}><div><strong>{problems.find(p => p.id === m.problemId)?.title}</strong><p>{m.company} · {m.level} · {m.turns.length}/{m.length} turns{m.exam ? ' · exam conditions' : ''}</p></div>{m.assessment ? <RatingBadge rating={m.assessment.verdict} /> : <Badge>{awaitingGrade(m) ? 'Awaiting grade' : m.completedAt ? `${mockReport(m).score}/100` : 'Resume draft'}</Badge>}<ArrowRight size={16} /></Link>)}</div> : <Empty title="Your next conversation starts here" description="Saved drafts and completed reports appear in this archive." />;
 }
 function MockSessionPage({ id }: { id: string }) {
   const { can, data, act, pending, setState, notify, refresh } = useStudio();
@@ -98,23 +102,47 @@ function MockSessionPage({ id }: { id: string }) {
     document.addEventListener('visibilitychange', left);
     return () => document.removeEventListener('visibilitychange', left);
   }, [exam?.turnStartedAt]);
-  const aiRequest=useRef<{requestId:string;revision:number;operationId?:string}|null>(null);
   useEffect(() => setAnswer(session?.draft || ''), [session?.revision, id]);
   if (!data.user) return <AuthPrompt />;
   if (!session) return <NotFound />;
   const problem = problems.find(p => p.id === session.problemId)!;
+  // Sessions set up with the AI examiner carry their consent; older ones ask for it on each turn.
+  const usesAi = data.capabilities.ai && session.grader !== 'local', consented = session.grader === 'ai' || aiConsent;
+  const final = session.turns.length + 1 >= session.length;
   const save = async () => {
     const state = await request<UserState>(`/api/mocks/${id}/draft`, { revision: session.revision, answer, ...(session.exam ? { integrity } : {}), ...(usesWhiteboard(problem.track) ? { board } : {}) });
     setState(state); return state.mocks.find(m => m.id === id)!;
+  };
+  /** Never blocks on AI: if the interviewer cannot follow up within about a minute, the rubric asks instead. */
+  const submit = async () => {
+    const saved = await save();
+    if (usesAi && !final) {
+      let operationId: string | undefined;
+      try {
+        operationId = (await request<ManagedAiReceipt>(`/api/mocks/${id}/respond`, { requestId: crypto.randomUUID(), revision: saved.revision, consent: 'sandbox-ai-usage-v1', acknowledged: true })).operationId;
+        await waitForManagedAi(operationId, undefined, 30);
+        await refresh(true);
+        return;
+      } catch {
+        if (operationId) await request(`/api/ai/operations/${encodeURIComponent(operationId)}`, undefined, 'DELETE').catch(() => undefined);
+      }
+      const current = await request<{ state: UserState }>('/api/bootstrap').then(value => value.state.mocks.find(m => m.id === id)).catch(() => undefined);
+      if (current && current.revision !== saved.revision) { await refresh(true); return; }
+      setState(await request<UserState>(`/api/mocks/${id}/advance`, { revision: saved.revision }));
+      notify('The AI interviewer did not answer in time, so this follow-up comes from the rubric.');
+      return;
+    }
+    setState(await request<UserState>(`/api/mocks/${id}/advance`, { revision: saved.revision }));
   };
   if (session.completedAt) {
     const report = mockReport(session);
     return <>
       <Link className="back-link" to="/premium/mock"><ArrowLeft size={15} /> Mock interview archive</Link>
       <PageHeading eyebrow={`${session.company} · ${session.level} · ${session.turns.length} TURNS`} title={session.assessment ? problem.title : 'Your interview report.'} description={session.assessment ? 'Would this pass at your level, and what exactly would not? Every rating cites your own words.' : 'A record of this practice conversation, not an assessment of hiring readiness.'} action={<button className="button secondary small" onClick={() => download('mock-interview-report.json', JSON.stringify({ session, report }, null, 2))}><Download size={15} /> Export report</button>} />
-      {session.assessment ? <div className="premium-report"><NextStepBar session={session} mocks={data.state.mocks} track={problem.track} /><AssessmentReport assessment={session.assessment} track={problem.track} previous={previousAssessed(session, data.state.mocks)?.assessment} /></div>
+      {awaitingGrade(session) ? <InterviewGrading session={session} />
+        : session.assessment ? <div className="premium-report"><NextStepBar session={session} mocks={data.state.mocks} track={problem.track} /><AssessmentReport assessment={session.assessment} track={problem.track} previous={previousAssessed(session, data.state.mocks)?.assessment} /></div>
         : <div className="mock-score panel"><strong>{report.score}<small>/100</small></strong><div><h2>{problem.title}</h2><p>{report.sources.includes('ai') ? 'Includes configured AI feedback' : 'Local topic rubric · not AI'} · original local follow-up selection</p></div></div>}
-      {!session.assessment && <div className="two-column premium-report"><section className="panel"><h2>What your answers covered</h2><ul>{report.strengths.map(s => <li key={s}>{s}</li>)}</ul>{!report.strengths.length && <p>No topic coverage was identified by this rubric.</p>}</section><section className="panel"><h2>Your next practice</h2><ul>{report.improvements.map(s => <li key={s}>{s}</li>)}</ul><Link className="text-link" to={`/learn/${problem.track === 'code-review' ? 'ai-coding' : problem.track}`}>Review the foundations <ArrowRight size={15} /></Link></section></div>}
+      {!session.assessment && !awaitingGrade(session) && <div className="two-column premium-report"><section className="panel"><h2>What your answers covered</h2><ul>{report.strengths.map(s => <li key={s}>{s}</li>)}</ul>{!report.strengths.length && <p>No topic coverage was identified by this rubric.</p>}</section><section className="panel"><h2>Your next practice</h2><ul>{report.improvements.map(s => <li key={s}>{s}</li>)}</ul><Link className="text-link" to={`/learn/${problem.track === 'code-review' ? 'ai-coding' : problem.track}`}>Review the foundations <ArrowRight size={15} /></Link></section></div>}
       {session.exam && <ExamRecord session={session} />}
       <PeerReviewPanel session={session} />
       <MockTranscript session={session} />
@@ -125,20 +153,58 @@ function MockSessionPage({ id }: { id: string }) {
     <Link className="back-link" to="/premium/mock"><ArrowLeft size={15} /> {exam ? 'Leave the exam room (the clock keeps running)' : 'Return to the archive'}</Link>
     <PageHeading eyebrow={`${session.company} · ${session.level}`} title={problem.title} description={exam ? 'Exam conditions: one question at a time, and the clock keeps running until you submit.' : 'Take one question at a time. Save a draft whenever you need to pause.'} action={<Badge>{session.turns.length + 1} of {session.length} turns</Badge>} />
     <PremiumAccess><Progress value={session.turns.length / session.length * 100} label="Interview progress" />
-      <div className="mock-workspace"><aside className="panel"><h2>The brief</h2><p>{resource.value?.description}</p><ul>{resource.value?.requirements.map(r => <li key={r}>{r}</li>)}</ul><p className="fine-print">Follow-ups prioritize topics not covered in earlier answers. {data.capabilities.ai ? 'Grading uses your configured AI provider.' : 'Grading uses a local rubric, not AI.'}</p></aside>
-        <form className="panel mock-response" onSubmit={e => { e.preventDefault(); void act(async () => { if(data.capabilities.ai){let intended=aiRequest.current;if(!intended){const saved=await save();intended={requestId:crypto.randomUUID(),revision:saved.revision};aiRequest.current=intended;}if(!intended.operationId){const receipt=await request<ManagedAiReceipt>(`/api/mocks/${id}/respond`,{requestId:intended.requestId,revision:intended.revision,consent:'sandbox-ai-usage-v1',acknowledged:true});intended.operationId=receipt.operationId;}await waitForManagedAi(intended.operationId);await refresh(true);aiRequest.current=null;}else{const saved=await save();setState(await request<UserState>(`/api/mocks/${id}/respond`, { revision: saved.revision }));} }); }}>
+      <div className="mock-workspace"><aside className="panel"><h2>The brief</h2><p>{resource.value?.description}</p><ul>{resource.value?.requirements.map(r => <li key={r}>{r}</li>)}</ul><p className="fine-print">{usesAi ? 'The interviewer follows up on what you said and steers toward what you have not shown yet.' : 'Follow-ups return to the rubric signals you have not shown yet. Grading uses a local evidence check, not AI.'}</p></aside>
+        <form className="panel mock-response" onSubmit={e => { e.preventDefault(); void act(submit); }}>
           {exam && <div className="exam-clock-sticky"><ExamClock startedAt={exam.turnStartedAt} limitSeconds={exam.turnLimitSeconds} /></div>}
           <div className="section-heading"><span className="eyebrow">INTERVIEWER · TURN {session.turns.length + 1}</span><button type="button" className="icon-button" aria-label="Read mock question aloud" onClick={() => { if (!('speechSynthesis' in window)) { notify('Speech synthesis is unavailable in this browser.', true); return; } speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(session.question)); }}><Volume2 size={18} /></button></div>
           <h2>{session.question}</h2>
-          <label>Your response<textarea aria-label="Mock answer" value={answer} disabled={pending} onChange={e => {aiRequest.current=null;setAnswer(e.target.value);}} onPaste={exam ? e => { e.preventDefault(); setIntegrity(value => ({ ...value, pastes: value.pastes + 1 })); notify('Paste is disabled under exam conditions. Type or speak your answer.', true); } : undefined} onDrop={exam ? e => { e.preventDefault(); setIntegrity(value => ({ ...value, pastes: value.pastes + 1 })); } : undefined} minLength={30} maxLength={8000} required rows={9} placeholder="Make your assumptions and reasoning visible." /></label>
-          <Dictation disabled={pending} onText={text => { aiRequest.current = null; setAnswer(current => `${current}${current && !/\s$/.test(current) ? ' ' : ''}${text}`); }} />
-          {usesWhiteboard(problem.track) && <section className="mock-board inline" aria-labelledby="mock-board"><div className="section-heading"><div><span className="eyebrow">WHITEBOARD</span><h2 id="mock-board">Draw while you explain</h2></div><span className="fine-print">Saved with your draft and kept for every turn</span></div><p className="fine-print">Components and connections you draw count as evidence for solution design, quoted as "Whiteboard components" in your report.</p><Diagram nodes={board.nodes} edges={board.edges} onNodes={nodes => { aiRequest.current = null; setBoard(current => ({ ...current, nodes })); }} onEdges={edges => { aiRequest.current = null; setBoard(current => ({ ...current, edges })); }} /></section>}
+          <label>Your response<textarea aria-label="Mock answer" value={answer} disabled={pending} onChange={e => setAnswer(e.target.value)} onPaste={exam ? e => { e.preventDefault(); setIntegrity(value => ({ ...value, pastes: value.pastes + 1 })); notify('Paste is disabled under exam conditions. Type or speak your answer.', true); } : undefined} onDrop={exam ? e => { e.preventDefault(); setIntegrity(value => ({ ...value, pastes: value.pastes + 1 })); } : undefined} minLength={30} maxLength={8000} required rows={9} placeholder="Make your assumptions and reasoning visible." /></label>
+          <Dictation disabled={pending} onText={text => { setAnswer(current => `${current}${current && !/\s$/.test(current) ? ' ' : ''}${text}`); }} />
+          {usesWhiteboard(problem.track) && <section className="mock-board inline" aria-labelledby="mock-board"><div className="section-heading"><div><span className="eyebrow">WHITEBOARD</span><h2 id="mock-board">Draw while you explain</h2></div><span className="fine-print">Saved with your draft and kept for every turn</span></div><p className="fine-print">Components and connections you draw count as evidence for solution design, quoted as "Whiteboard components" in your report.</p><Diagram nodes={board.nodes} edges={board.edges} onNodes={nodes => setBoard(current => ({ ...current, nodes }))} onEdges={edges => setBoard(current => ({ ...current, edges }))} /></section>}
           {exam && <p className="fine-print">Exam conditions: the countdown keeps running if you save, reload or leave. Paste is blocked. Blocked pastes and times you leave this tab are recorded in this browser for your own report only.</p>}
-          {data.capabilities.ai&&<label className="checkbox-label"><input type="checkbox" checked={aiConsent} onChange={e=>setAiConsent(e.target.checked)}/> Send this saved interview turn to {data.capabilities.aiModel}. {data.capabilities.aiPolicy?.notice}</label>}<div className="hero-actions"><button type="button" className="button secondary" disabled={pending} onClick={() => act(async () => { await save(); notify('Interview draft saved.'); })}>Save interview draft</button><button className="button" disabled={pending||(data.capabilities.ai&&!aiConsent)}>{pending ? 'Saving and grading…' : session.turns.length + 1 === session.length ? 'Finish interview' : 'Submit and continue'} <ArrowRight size={16} /></button></div>
-          <p className="fine-print" role={pending ? 'status' : undefined}>{pending && data.capabilities.ai ? 'The examiner is grading your answer. This usually takes 15 to 30 seconds; your answer is already saved.' : 'Your answer is saved before grading, so nothing is lost if grading is interrupted.'}</p>
+          {usesAi && session.grader !== 'ai' && <label className="checkbox-label"><input type="checkbox" checked={aiConsent} onChange={e=>setAiConsent(e.target.checked)}/> Send this interview's saved answers to {data.capabilities.aiModel} for follow-up questions and grading. {data.capabilities.aiPolicy?.notice}</label>}<div className="hero-actions"><button type="button" className="button secondary" disabled={pending} onClick={() => act(async () => { await save(); notify('Interview draft saved.'); })}>Save interview draft</button><button className="button" disabled={pending||(usesAi&&!consented)}>{pending ? final ? 'Finishing…' : 'The interviewer is thinking…' : final ? 'Finish interview' : 'Submit and continue'} <ArrowRight size={16} /></button></div>
+          <p className="fine-print" role={pending ? 'status' : undefined}>{pending && usesAi && !final ? 'The interviewer is reading your answer, usually for a few seconds. Your answer is already saved.' : usesAi ? 'Your answer is saved first. The examiner grades the whole interview once you finish, not each answer.' : 'Your answer is saved first, so nothing is lost if anything is interrupted.'}</p>
         </form></div>
     </PremiumAccess>{!can('mock.create') && <section className="panel"><h2>{answer === session.draft ? 'Your saved interview draft' : 'Your unsaved interview draft'}</h2><p>{session.question}</p><pre>{answer || 'No answer was saved for this turn.'}</pre>{answer !== session.draft && <p>These editor changes have not been saved to the server. Export them before leaving this page.</p>}<button className="button secondary small" onClick={() => download('mock-interview-draft.json', JSON.stringify({ ...session, draft: answer }, null, 2))}><Download size={15}/> {answer === session.draft ? 'Export saved draft' : 'Export current draft'}</button></section>}<MockTranscript session={session} />
   </>;
+}
+/**
+ * The examiner grades a finished interview once, over the whole transcript.
+ * Grading starts by itself, survives a reload through the saved operation, and
+ * can be retried later if the AI is unavailable: the interview is never lost.
+ */
+function InterviewGrading({ session }: { session: MockSession }) {
+  const { data, refresh, notify } = useStudio(), key = `mock-grade:${session.id}`;
+  const [state, setGradeState] = useState<'grading' | 'failed'>('grading'), [reason, setReason] = useState('');
+  const started = useRef(false);
+  const grade = async (fresh: boolean) => {
+    setGradeState('grading');
+    try {
+      let operationId = fresh ? null : sessionStorage.getItem(key);
+      if (!operationId) {
+        operationId = (await request<ManagedAiReceipt>(`/api/mocks/${session.id}/respond`, { requestId: crypto.randomUUID(), revision: session.revision, consent: 'sandbox-ai-usage-v1', acknowledged: true })).operationId;
+        sessionStorage.setItem(key, operationId);
+      }
+      await waitForManagedAi(operationId);
+      sessionStorage.removeItem(key);
+      await refresh(true);
+    } catch (error) {
+      sessionStorage.removeItem(key);
+      setReason(error instanceof Error ? error.message : 'The examiner is unavailable.');
+      setGradeState('failed');
+    }
+  };
+  useEffect(() => {
+    if (started.current || !data.capabilities.ai) return;
+    started.current = true;
+    void grade(false);
+  }, [session.id]);
+  return <section className="panel assessment-verdict" aria-labelledby="interview-grading" aria-busy={state === 'grading'}>
+    <span className="eyebrow">{session.level.toUpperCase()} BAR</span>
+    <h2 id="interview-grading">{state === 'grading' ? 'The examiner is grading your whole interview.' : 'Your interview is saved but not graded yet.'}</h2>
+    <p role="status">{state === 'grading' ? 'It reads every answer together, so evidence from any turn counts and later corrections replace earlier claims. This usually takes under a minute.' : `${reason} Until it is graded, this interview does not count toward readiness.`}</p>
+    {state === 'failed' && data.capabilities.ai && <button className="button" onClick={() => { notify('Grading again.'); void grade(true); }}>Grade the interview <ArrowRight size={16} /></button>}
+  </section>;
 }
 function MockTranscript({ session }: { session: MockSession }) {
   if (!session.turns.length) return null;

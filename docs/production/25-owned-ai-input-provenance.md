@@ -52,16 +52,31 @@ reason evidence or native job metadata.
 
 ## Explicit immutable model and prompt manifest
 
-`SandboxInputs.open()` requires an explicit `sandbox-ai-input-v2` manifest.
-`v2` replaced `v1` on 2026-11-27 with rubric-judging examiner prompts
-(`managed-ai-examiner-v2` for feedback and mock), an AI-collaboration project
-prompt (`managed-ai-project-v2`), an in-session assistant mode in
-`managed-ai-tutor-v2`, and a 4,000-token output bound. Snapshots retained under
-`v1` are refused with an explicit 409 for reconciliation and are never
-reinterpreted under `v2` prompts. The manifest contains:
+`SandboxInputs.open()` requires an explicit `sandbox-ai-input-v3` manifest.
+`v2` replaced `v1` on 2026-11-27 with rubric-judging examiner prompts, an
+AI-collaboration project prompt, an in-session assistant mode in
+`managed-ai-tutor-v2`, and a 4,000-token output bound.
+
+`v3` replaced `v2` on 2026-12-18 ([#71](https://github.com/huangyingting/HelloInterview/issues/71)).
+A mock interview now makes two kinds of request under the `mock` kind, chosen
+by the saved session's state and recorded as `data.phase`:
+
+- `follow-up`, for a saved answer before the final turn, uses the
+  `interviewer` prompt (`managed-ai-interviewer-v1`). It returns one follow-up
+  question, which becomes the next turn's question.
+- `grade`, for a completed interview without an assessment, uses the
+  `managed-ai-examiner-v3` prompt over the whole transcript.
+
+`managed-ai-examiner-v3` also adds per-dimension advice and treats confident
+but wrong claims as evidence against a dimension. `managed-ai-project-v3`
+shares that judgement text.
+
+Snapshots retained under `v1` or `v2` are refused with an explicit 409 for
+reconciliation and are never reinterpreted under later prompts. The manifest
+contains:
 
 - Model ID and revision.
-- Tutor/feedback/mock/project prompt versions and actual trusted prompt text.
+- Tutor/feedback/mock/interviewer/project prompt versions and actual trusted prompt text.
 - An integer `maxInputBytes`, between 1,000 and 131,072 inclusive.
 
 There are no numerical/model/prompt/provider defaults. The policy is stored as

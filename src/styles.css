@@ -1914,6 +1914,9 @@ button:hover,a:hover { color: var(--accent); }
 .mock-board>.fine-print { margin: 6px 0 14px; }
 .mock-board-summary { white-space: pre-line; font-size: 13px; color: var(--muted); margin-bottom: 16px; }
 .assessment-rationale { margin-top: 6px; font-size: 13px; color: var(--muted); font-style: italic; }
+.assessment-advice { margin-top: 8px; padding: 10px 12px; border-left: 3px solid var(--border); background: var(--surface-soft); border-radius: 0 var(--radius) var(--radius) 0; font-size: 14px; }
+.assessment-advice .eyebrow { display: block; margin-bottom: 4px; }
+.assessment-summary { font-size: 15px; }
 .evaluation-provenance { margin: 18px 0; }
 .evaluation-table,.evaluation-limits { padding: 26px; margin: 15px 0; }
 .evaluation-table .table-scroll { overflow-x: auto; margin-top: 12px; }

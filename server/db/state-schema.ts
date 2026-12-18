@@ -10,7 +10,8 @@ const assessment = z.strictObject({
   rubric: id, level, verdict: rating.exclude(['insufficient']),
   dimensions: z.array(z.strictObject({
     id, rating, signals: z.array(id).max(20), evidence: z.array(text.max(1000)).max(3), rationale: text.max(1000).optional(),
-  })).min(1).max(12), judge: z.literal('ai').optional(),
+    advice: text.max(1000).optional(),
+  })).min(1).max(12), judge: z.literal('ai').optional(), scope: z.literal('session').optional(), summary: text.max(2000).optional(),
 });
 const board = z.strictObject({
   nodes: z.array(z.strictObject({ id, label: text, x: z.number().finite(), y: z.number().finite() })).max(30),
@@ -53,8 +54,8 @@ export const userStateSchema: z.ZodType<UserState> = z.strictObject({
     id, problemId: id, company: text, level, length: z.number().int().positive(),
     question: text, focus: z.number().int(), draft: text, revision: z.number().int().nonnegative(),
     turns: z.array(z.strictObject({ question: text, focus: z.number().int(), answer: text, feedback,
-      exam: integrity.extend({ limitSeconds: seconds, elapsedSeconds: seconds }).optional(), board: board.optional() })).max(5),
-    createdAt: text, completedAt: text.optional(), assessment: assessment.optional(),
+      exam: integrity.extend({ limitSeconds: seconds, elapsedSeconds: seconds }).optional(), board: board.optional() })).max(8),
+    createdAt: text, completedAt: text.optional(), grader: z.enum(['ai', 'local']).optional(), assessment: assessment.optional(),
     board: board.optional(),
     exam: z.strictObject({ turnLimitSeconds: seconds, turnStartedAt: text, draftSavedAt: text.optional(), draft: integrity }).optional(),
   })).max(100),
