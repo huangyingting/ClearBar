@@ -351,5 +351,7 @@ Observed after the cutover:
 - `setup-cli.js status` inside the app container agrees, `setup-cli.js link`
   refuses because an administrator exists, and `instance_setup_links` is empty.
 
-Rollback to `9c95da1` means restoring the image and `release.env`. Migration
-45 only adds an unused table, which the older release ignores.
+Rollback: the schema is now at 45, and earlier releases refuse to start
+against a newer migration history, so do not start the `9c95da1` image against
+it. Roll forward instead. Restoring the pre-cutover dump discards later data and
+needs an explicit decision.
