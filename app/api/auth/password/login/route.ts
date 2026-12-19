@@ -1,6 +1,7 @@
 import { authenticateWithPassword } from '../../../../../server/account-admission/credentials';
-import { enforcePublicAuthRateLimit } from '../../../../../server/account-admission/guard';
+import { enforcePublicAuthRateLimit, passwordLoginThrottled, recordFailedPasswordLogin } from '../../../../../server/account-admission/guard';
 import { applySessionCookies } from '../../../../../server/account-admission/session';
+import { readJson } from '../../../../../server/next/response';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +11,7 @@ export async function POST(request: Request) {
 
   let body: { email?: unknown; password?: unknown } = {};
   try {
-    body = (await request.json()) as { email?: unknown; password?: unknown };
+    body = (await readJson(request, 8192)) as { email?: unknown; password?: unknown };
   } catch {
     return Response.json(
       { error: 'invalid_json', message: 'Invalid JSON request body.' },
@@ -21,8 +22,12 @@ export async function POST(request: Request) {
   const email = typeof body.email === 'string' ? body.email : '';
   const password = typeof body.password === 'string' ? body.password : '';
 
+  const throttled = await passwordLoginThrottled(email);
+  if (throttled) return throttled;
+
   const result = await authenticateWithPassword({ email, password });
   if (!result.ok) {
+    await recordFailedPasswordLogin(email);
     return Response.json(
       { error: result.code, message: result.message },
       { status: result.status, headers: { 'Cache-Control': 'private, no-store' } },

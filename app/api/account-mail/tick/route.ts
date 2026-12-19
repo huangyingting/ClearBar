@@ -6,6 +6,7 @@ import {
 } from '../../../../server/account-admission/email';
 import { expireAllDueInvitations } from '../../../../server/account-admission/invitations';
 import { pruneAccountAdmissionRecords } from '../../../../server/account-admission/retention';
+import { readJson } from '../../../../server/next/response';
 
 export const dynamic = 'force-dynamic';
 
@@ -60,7 +61,7 @@ export async function POST(request: Request) {
     error?: unknown;
   } = {};
   try {
-    body = (await request.json()) as typeof body;
+    body = (await readJson(request, 8192)) as typeof body;
   } catch {
     body = {};
   }

@@ -5,6 +5,7 @@ import {
   registerInPublicMode,
 } from '../../../../server/account-admission/registration';
 import { applySessionCookies } from '../../../../server/account-admission/session';
+import { readJson } from '../../../../server/next/response';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +20,7 @@ export async function POST(request: Request) {
     name?: unknown;
   } = {};
   try {
-    body = (await request.json()) as typeof body;
+    body = (await readJson(request, 8192)) as typeof body;
   } catch {
     return Response.json(
       { error: 'invalid_json', message: 'Invalid JSON request body.' },

@@ -9,6 +9,7 @@ import {
   hashPassword,
   PASSWORD_MAX_LENGTH,
   validatePasswordPolicy,
+  passwordNeedsRehash,
   verifyPassword,
   verifyPasswordOrDummy,
 } from './passwords';
@@ -124,6 +125,14 @@ export async function authenticateWithPassword(input: {
   }
 
   const prisma = prismaClient();
+  if (passwordNeedsRehash(account.password_hash)) {
+    // Upgrade the stored hash to the current cost while the plaintext is at hand.
+    const upgraded = await hashPassword(rawPassword);
+    await prisma.$executeRaw`
+      UPDATE password_credentials SET password_hash=${upgraded}, updated_at=now()
+      WHERE user_id=${account.user_id} AND password_hash=${account.password_hash}
+    `;
+  }
   const identityId = await prisma.$transaction(async tx => {
     const ensuredId = await ensureEmailIdentityForUser(tx, account.user_id, normalizedEmail);
     await tx.$executeRaw`

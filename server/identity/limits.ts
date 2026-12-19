@@ -34,8 +34,17 @@ export class IdentityLimits {
   constructor(private readonly db: Database, secret: string) {
     this.key = createHmac('sha256', secret).update('studio.identity.admission.v1').digest();
   }
+  private fingerprint(scope: Scope, identifier: string) {
+    return createHmac('sha256', this.key).update(`${scope}:${identifier}`).digest('hex');
+  }
+  /** Whether a bucket is already exhausted, without counting this request. */
+  async exhausted(scope: Scope, identifier: string) {
+    const row = await this.db.prepare(`SELECT greatest(1,ceil((expires-${clock})/1000.0))::integer AS retry_after
+      FROM identity_abuse_buckets WHERE scope=? AND fingerprint=? AND expires>${clock} AND attempts>=?`).get(scope, this.fingerprint(scope, identifier), maximum);
+    return row ? { retryAfter: Number(row.retry_after) } : null;
+  }
   async consume(scope: Scope, identifier: string) {
-    const fingerprint = createHmac('sha256', this.key).update(`${scope}:${identifier}`).digest('hex');
+    const fingerprint = this.fingerprint(scope, identifier);
     let row: unknown;
     try {
       await this.db.prepare(`DELETE FROM identity_abuse_buckets WHERE expires<=${clock}`).run();

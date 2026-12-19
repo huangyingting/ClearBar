@@ -393,7 +393,7 @@ export function StaffInvitationsSection() {
         {state?.emailDeliveryConfigured ? 'configured' : 'manual links'}
       </Badge>
     </p>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{error} {/two-step verification/.test(error) && <Link className="text-link" to="/account">Open Account</Link>}</p>}
     <form onSubmit={event => { event.preventDefault(); void createInvite(); }}>
       <label>Invite email address
         <input required type="email" maxLength={254} value={inviteEmail} onChange={event => setInviteEmail(event.target.value)} placeholder="candidate@example.com"/>

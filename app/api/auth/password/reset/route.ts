@@ -1,5 +1,6 @@
 import { resetPasswordWithToken } from '../../../../../server/account-admission/credentials';
 import { enforcePublicAuthRateLimit } from '../../../../../server/account-admission/guard';
+import { readJson } from '../../../../../server/next/response';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,7 +10,7 @@ export async function POST(request: Request) {
 
   let body: { token?: unknown; password?: unknown } = {};
   try {
-    body = (await request.json()) as { token?: unknown; password?: unknown };
+    body = (await readJson(request, 8192)) as { token?: unknown; password?: unknown };
   } catch {
     return Response.json(
       { error: 'invalid_json', message: 'Invalid JSON request body.' },

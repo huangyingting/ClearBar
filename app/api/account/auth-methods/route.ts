@@ -2,6 +2,7 @@ import { getUserAuthMethods, setUserPassword } from '../../../../server/account-
 import { assertMutationOriginOrCsrf } from '../../../../server/account-admission/guard';
 import { currentManagedAuthSession } from '../../../../server/auth/session';
 import { HttpError } from '../../../../server/http-error';
+import { readJson } from '../../../../server/next/response';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,7 +51,7 @@ export async function PUT(request: Request) {
 
   let body: { currentPassword?: unknown; newPassword?: unknown } = {};
   try {
-    body = (await request.json()) as { currentPassword?: unknown; newPassword?: unknown };
+    body = (await readJson(request, 8192)) as { currentPassword?: unknown; newPassword?: unknown };
   } catch {
     return Response.json(
       { error: 'invalid_json', message: 'Invalid JSON request body.' },

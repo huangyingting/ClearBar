@@ -81,8 +81,9 @@ comments, chat, CI output or public logs.
 
 1. Sign in at `/login`, then change the generated password in Account.
 2. Enroll app-owned TOTP in Account before using the MFA-protected staff console.
-   Invitation administration separately requires an active verified account and
-   an unexpired administrator role; it is not the staff-session MFA gate.
+   Since 2026-12-19 invitation administration also requires an active
+   authenticator confirmed within the last ten minutes on the current session,
+   in addition to an active verified account and an unexpired administrator role.
 3. Use `/admin/invitations` to create expiring, email-bound invitations. With mail
    disabled, share each returned acceptance link privately with its intended
    recipient; do not publish it.

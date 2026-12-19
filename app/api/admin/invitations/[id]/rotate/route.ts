@@ -1,6 +1,7 @@
 import { requireInvitationAdmin } from '../../../../../../server/account-admission/guard';
 import { rotateAccountInvitation } from '../../../../../../server/account-admission/invitations';
 import { HttpError } from '../../../../../../server/http-error';
+import { readJson } from '../../../../../../server/next/response';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +25,7 @@ export async function POST(
 
   let body: { expiresInDays?: unknown; expiresAt?: unknown } = {};
   try {
-    body = (await request.json()) as typeof body;
+    body = (await readJson(request, 8192)) as typeof body;
   } catch {
     body = {};
   }

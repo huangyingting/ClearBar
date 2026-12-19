@@ -1,6 +1,7 @@
 import { enforcePublicAuthRateLimit } from '../../../../server/account-admission/guard';
 import { verifyPendingRegistrationToken } from '../../../../server/account-admission/registration';
 import { applySessionCookies } from '../../../../server/account-admission/session';
+import { readJson } from '../../../../server/next/response';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +11,7 @@ export async function POST(request: Request) {
 
   let body: { token?: unknown } = {};
   try {
-    body = (await request.json()) as { token?: unknown };
+    body = (await readJson(request, 8192)) as { token?: unknown };
   } catch {
     return Response.json(
       { error: 'invalid_json', message: 'Invalid JSON request body.' },

@@ -19,6 +19,9 @@ import {
 } from '../app/api/admin/invitations/route';
 import { DELETE as revokeInvitationRoute } from '../app/api/admin/invitations/[id]/route';
 import { POST as rotateInvitationRoute } from '../app/api/admin/invitations/[id]/rotate/route';
+import { POST as beginMfaEnrollmentRoute } from '../app/api/identity/mfa/enrollment/route';
+import { POST as verifyMfaEnrollmentRoute } from '../app/api/identity/mfa/enrollment/verify/route';
+import { totpCode } from '../server/auth/totp';
 import { bootstrapAdminAccount } from '../scripts/bootstrap-admin';
 import {
   buildEmailVerificationUrl,
@@ -203,6 +206,17 @@ test('invite-only account admission lifecycle: bootstrap admin, create/rotate/re
   assert.equal(adminBootstrap.capabilities.auth.admissionMode, 'invitation-only');
   assert.equal(adminBootstrap.capabilities.auth.emailDelivery, true);
   assert.ok(adminBootstrap.capabilities.staff.roles.includes('administrator'));
+
+  // 2b. Invitation administration needs two-step verification on this session.
+  const adminHeaders = () => ({ 'Content-Type': 'application/json', Cookie: cookieHeader(adminCookies), 'X-CSRF-Token': adminCookies.get('__Host-studio_csrf')! });
+  const withoutMfa = await listInvitationsRoute(new Request('https://interview.genisisiq.com/api/admin/invitations', { headers: { Cookie: cookieHeader(adminCookies) } }));
+  assert.equal(withoutMfa.status, 403);
+  assert.match((await withoutMfa.json()).message, /two-step verification/);
+  const enrollment = await (await beginMfaEnrollmentRoute(new Request('https://interview.genisisiq.com/api/identity/mfa/enrollment', { method: 'POST', headers: adminHeaders() }))).json();
+  const verified = await verifyMfaEnrollmentRoute(new Request('https://interview.genisisiq.com/api/identity/mfa/enrollment/verify', {
+    method: 'POST', headers: adminHeaders(), body: JSON.stringify({ code: totpCode(enrollment.secret) }),
+  }));
+  assert.equal(verified.status, 200);
 
   // 3. Unauthenticated caller cannot list or create invitations
   const unauthInviteList = await listInvitationsRoute(
@@ -648,4 +662,21 @@ test('invite-only account admission lifecycle: bootstrap admin, create/rotate/re
   await pruneAccountAdmissionRecords();
   assert.equal((await db.prepare('SELECT status FROM account_email_outbox WHERE id=?').get(leased.id))?.status, 'sending');
   assert.equal(await acknowledgeAccountEmail({ id: leased.id, claimToken: leased.claimToken, status: 'sent' }), true);
+
+  // A password spray from many addresses is throttled per account, and the
+  // correct password is refused while the account is throttled.
+  const login = (password: string, address: string, email = 'candidate@example.test') => passwordLoginRoute(
+    new Request('https://interview.genisisiq.com/api/auth/password/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': address },
+      body: JSON.stringify({ email, password }),
+    }),
+  );
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    assert.equal((await login(`WrongPassword!${attempt}`, `198.51.100.${attempt + 1}`)).status, 401);
+  }
+  const throttled = await login('ResetCandidatePassword!789', '203.0.113.9');
+  assert.equal(throttled.status, 429);
+  assert.match(String(throttled.headers.get('Retry-After')), /^\d+$/);
+  assert.equal((await login('AdminPassword!12345', '203.0.113.9', 'admin@example.test')).status, 200);
 });

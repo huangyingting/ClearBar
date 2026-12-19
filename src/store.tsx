@@ -36,7 +36,9 @@ export async function request<T>(url: string, data?: unknown, method?: string, s
   if (Number.isFinite(date) && Math.abs(date - Date.now() - serverOffset) > 2000) serverOffset = date - Date.now();
   const payload: unknown = await response.json();
   if (!response.ok) {
-    const message = payload && typeof payload === 'object' && 'error' in payload ? String(payload.error) : `Request failed (${response.status}).`;
+    // Routes return either { error: message } or { error: code, message }; show the human message.
+    const message = payload && typeof payload === 'object' && 'message' in payload && typeof payload.message === 'string' ? payload.message
+      : payload && typeof payload === 'object' && 'error' in payload ? String(payload.error) : `Request failed (${response.status}).`;
     throw new Error(message);
   }
   if (url === '/api/bootstrap') csrfToken = payload && typeof payload === 'object' && 'csrf' in payload && typeof payload.csrf === 'string' ? payload.csrf : undefined;

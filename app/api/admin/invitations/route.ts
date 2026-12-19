@@ -6,6 +6,7 @@ import {
 import { getAccountAdmissionMode } from '../../../../server/account-admission/policy';
 import { isAccountEmailDeliveryConfigured } from '../../../../server/account-admission/email';
 import { HttpError } from '../../../../server/http-error';
+import { readJson } from '../../../../server/next/response';
 
 export const dynamic = 'force-dynamic';
 
@@ -55,7 +56,7 @@ export async function POST(request: Request) {
     expiresAt?: unknown;
   } = {};
   try {
-    body = (await request.json()) as typeof body;
+    body = (await readJson(request, 8192)) as typeof body;
   } catch {
     return Response.json(
       { error: 'invalid_json', message: 'Invalid JSON request body.' },
