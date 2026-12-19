@@ -1980,3 +1980,104 @@ button:hover,a:hover { color: var(--accent); }
 .exam-focus .app-body { margin-left: 0; }
 .exam-focus .main-content { max-width: 1240px; margin-inline: auto; }
 .exam-focus .mobile-menu { visibility: hidden; }
+
+/*
+ * Density pass (2026-12-19). ClearBar is an information-dense workspace: page
+ * headings, panels and navigation take less room so the work itself (the
+ * question, the answer, the evidence) fits on screen, and the primary action
+ * is always within reach.
+ */
+:root { --panel-padding: 16px; --section-gap: 16px; }
+.app .main-content { padding: 18px var(--page-gutter) 32px; }
+.app .page-heading { padding-bottom: 12px; margin-bottom: 16px; align-items: flex-end; }
+.app .page-heading h1 { font-size: clamp(24px,2.3vw,32px); line-height: 1.15; letter-spacing: -.03em; }
+.app .page-heading p { font-size: 14px; line-height: 1.6; margin-top: 6px; }
+.app .page-heading .eyebrow { margin-bottom: 4px; }
+.app .section-heading h2 { font-size: 19px; }
+.empty { padding: 28px 20px; }
+.empty>svg { margin-bottom: 8px; }
+.app .checkbox-label { margin: 6px 0; font-size: 13px; }
+.panel form.premium-form>.button,.peer-panel form>.button,.peer-panel form>button { justify-self: start; }
+
+/* Navigation: every item fits a 900px-tall window without scrolling. */
+.app .sidebar-brand { padding: 14px 16px; }
+.app .nav-section-label { padding: 0 12px 5px; }
+.app .nav-link,.app .nav-group { min-height: 30px; padding: 5px 10px; }
+.app .nav-children { margin: 2px 0 6px 19px; }
+.app .nav-children .nav-link { min-height: 28px; padding-block: 4px; }
+.app .nav-divider { margin: 8px 10px; }
+.app .sidebar-bottom { padding: 10px 14px; }
+.app .sidebar-bottom-links { margin-top: 8px; }
+
+/* Dashboard: the next step first, as one compact bar. */
+.app .dashboard-intro { margin: 0 0 14px; }
+.app .dashboard-intro h1 { font-size: clamp(24px,2.3vw,32px); line-height: 1.15; }
+.focus-panel.focus-next { grid-template-columns: minmax(0,1fr) auto; align-items: center; padding: 16px 20px; }
+.app .focus-panel h2 { font-size: clamp(20px,1.9vw,26px); margin: 6px 0 4px; }
+.focus-panel.focus-next .button { margin-top: 0; white-space: nowrap; }
+.workspace-metrics { margin: 14px 0 16px; }
+.workspace-metrics>div,.workspace-metrics>a { padding: 10px 14px; }
+.workspace-metrics strong { font-size: 26px; margin-top: 2px; }
+.app .review-note h3 { font-size: 20px; letter-spacing: -.02em; margin: 8px 0; }
+.review-note { padding: 14px 16px; }
+.app .learning-path { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 28px; }
+.app .learning-path>.section-heading { grid-column: 1 / -1; }
+.app .learning-path .path-row { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.app .learning-path .path-row:last-child { border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+.app .learning-path .path-row .icon-tile { width: 34px; height: 34px; }
+.app .path-detail h3 { font-size: 14px; }
+.app .target-panel .readiness { margin-top: 12px; padding-top: 12px; }
+
+/* Learning library: denser cards. */
+.app .track-card { padding: 16px; }
+.app .track-card h2 { font-size: 20px; }
+.app .track-card p { font-size: 13px; line-height: 1.6; }
+.app .lesson-article>section p+p { margin-top: 12px; }
+
+/* Mock interview: the question, the answer and Submit stay in view. */
+.mock-page-heading .page-heading { margin-bottom: 0; }
+.mock-progress { display: flex; align-items: center; gap: 12px; min-width: 240px; }
+.mock-progress .progress-wrap,.mock-progress>div:last-child { flex: 1; }
+.mock-workspace { grid-template-columns: minmax(230px,.8fr) minmax(0,2.4fr); gap: 16px; margin-top: 16px; align-items: start; }
+.mock-workspace .panel { padding: 20px; }
+.mock-workspace>aside { position: sticky; top: 80px; }
+.mock-workspace>aside p,.mock-workspace>aside li { font-size: 14px; line-height: 1.6; }
+.mock-response { gap: 14px; }
+.app .mock-response h2 { font-size: 19px; line-height: 1.45; }
+.mock-board.inline { padding-top: 12px; }
+.mock-board.inline .diagram-canvas { height: 320px; }
+.mock-actions { position: sticky; bottom: 0; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  margin: 0 -20px -20px; padding: 12px 20px; background: var(--surface); border-top: 1px solid var(--border); border-radius: 0 0 6px 6px; }
+.mock-actions>p { flex: 1 1 240px; margin: 0; }
+.mock-actions .hero-actions { margin: 0; flex-wrap: nowrap; }
+
+/* Mock report: evidence side by side, the exam record on one line. */
+.assessment-verdict,.assessment-failing,.assessment-dimensions,.exam-record,.peer-panel { padding: 20px; margin: 12px 0; }
+.app .assessment-verdict h2 { font-size: 26px; }
+.assessment-failing ol { gap: 14px; }
+.exam-record ol { grid-template-columns: repeat(auto-fill,minmax(170px,1fr)); gap: 6px 16px; margin: 10px 0; }
+.exam-record li { padding: 4px 0; }
+@media (min-width: 1100px) {
+  .assessment-dimensions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 28px; }
+  .assessment-dimensions>h2,.assessment-dimensions>p { grid-column: 1 / -1; }
+  .assessment-dimensions article:nth-of-type(2) { margin-top: 12px; }
+}
+
+/* Forms and lists. */
+.reports-layout { align-items: start; }
+.app .two-column { gap: 16px; }
+@media (max-width: 760px) {
+  .two-column,.mock-workspace { grid-template-columns: minmax(0,1fr); }
+  .mock-workspace>aside { position: static; }
+  .focus-panel.focus-next { grid-template-columns: minmax(0,1fr); }
+  .app .learning-path { grid-template-columns: minmax(0,1fr); }
+  .mock-progress { min-width: 0; width: 100%; }
+}
+
+/* Account and stacked panels. */
+.app .account-grid { align-items: start; }
+.app .main-content>section.panel+section.panel,.app .main-content>.account-grid+section.panel { margin-top: 12px; }
+.account-password form { display: grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap: 10px 14px; align-items: end; }
+.account-password form>.button { justify-self: start; }
+.app .readiness ul { gap: 4px; }
+.app .readiness li { padding: 6px 0; }

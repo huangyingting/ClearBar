@@ -75,7 +75,7 @@ export function Dictation({ onText, disabled }: { onText: (text: string) => void
   };
   return <div className="dictation">
     <button type="button" className="button secondary small" disabled={disabled} aria-pressed={listening} onClick={toggle}>{listening ? <><MicOff size={15} aria-hidden="true" /> Stop speaking</> : <><Mic size={15} aria-hidden="true" /> Speak your answer</>}</button>
-    <span className="fine-print">{listening ? 'Listening. Your words are added to the answer as you finish each phrase.' : "Uses your browser's speech service, which may process audio outside this studio."}</span>
+    <span className="fine-print">{listening ? 'Listening. Your words are added to the answer as you finish each phrase.' : "Uses your browser's speech service, which may process audio outside ClearBar."}</span>
   </div>;
 }
 

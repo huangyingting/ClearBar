@@ -26,7 +26,7 @@ test('Dojo-topic courses are discoverable and retain original native content and
   await expect(page.locator('.search-results a[href="/learn/courses/model-behavior"]')).toBeVisible();
   await page.goto('/search?q=probability%20bookkeeping');
   await page.getByRole('button', { name: 'Lessons', exact: true }).click();
-  await page.getByRole('textbox', { name: 'Search the ClearBar' }).fill('decoding');
+  await page.getByRole('textbox', { name: 'Search ClearBar' }).fill('decoding');
   await expect(page.locator('.search-results a[href="/learn/ml-system-design/decoding-controls"]')).toBeVisible();
   expect(errors).toEqual([]);
 });

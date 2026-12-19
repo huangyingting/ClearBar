@@ -19,5 +19,5 @@ export function PremiumAccess({ children, feature = 'mock.create' }: { children:
   return can(feature) ? <>{children}</> : <PremiumGate />;
 }
 export function NotFound() {
-  return <div className="empty"><BookOpen size={36}/><h1>This page isn’t in the ClearBar.</h1><p>Try the learning library or return to your dashboard.</p><Link className="button" to="/learn">Explore the library <ArrowRight size={16}/></Link></div>;
+  return <div className="empty"><BookOpen size={36}/><h1>This page isn’t in ClearBar.</h1><p>Try the learning library or return to your dashboard.</p><Link className="button" to="/learn">Explore the library <ArrowRight size={16}/></Link></div>;
 }

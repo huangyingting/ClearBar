@@ -74,9 +74,9 @@ export function App() {
   useEffect(()=>{if(mobileOpen)navigationClose.current?.focus();},[mobileOpen]);
   useEffect(()=>{const shortcut=(e:KeyboardEvent)=>{if(e.defaultPrevented||e.isComposing)return;if((e.metaKey||e.ctrlKey)&&!e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();if(path==='/search')document.getElementById('studio-search')?.focus();else navigate('/search');}if(e.key==='Escape'&&mobileOpen)closeNavigation();};window.addEventListener('keydown',shortcut);return()=>window.removeEventListener('keydown',shortcut);},[navigate,path,mobileOpen,closeNavigation]);
   if(loading)return <div className="boot-screen"><div className="brand-mark">cb</div><h2>Opening your ClearBar…</h2><span className="loading-bar"/></div>;
-  if(error)return <div className="boot-screen"><h1>The ClearBar could not load.</h1><p role="alert">{error}</p><button className="button" onClick={()=>act(refresh)}>Try again</button></div>;
+  if(error)return <div className="boot-screen"><h1>ClearBar could not load.</h1><p role="alert">{error}</p><button className="button" onClick={()=>act(refresh)}>Try again</button></div>;
   let content:ReactNode;
-  if(address.invalid)content=<section className="empty"><h1>This address could not open.</h1><p role="alert">This address contains an invalid escape or community selection. No action was retried.</p><Link className="text-link" to="/">Back to the ClearBar</Link></section>;
+  if(address.invalid)content=<section className="empty"><h1>This address could not open.</h1><p role="alert">This address contains an invalid escape or community selection. No action was retried.</p><Link className="text-link" to="/">Back to ClearBar</Link></section>;
   else if(address.detail)content=<CommunityPage key={screenPath} kind={address.detail.kind} track={address.detail.track} postId={address.detail.id}/>;
   else if(!segments.length)content=data.user?<Dashboard/>:<Landing/>;
   else if(segments[0]==='dashboard')content=data.user?<Dashboard/>:<AuthPrompt/>;
@@ -187,7 +187,7 @@ export function App() {
         </nav>
       </header>
       <main id="main" tabIndex={-1} className={`main-content ${isLanding?'landing-content':''} ${isAuth?'auth-content':''}`}>
-        {isAuth&&<aside className="auth-introduction"><span className="eyebrow">YOUR THINKING. YOUR WORKSPACE.</span><h2>A little more<br/><em>deliberate.</em></h2><p>Build the knowledge. Work through the decisions. Keep what you learn.</p><div><StudioMark/><span>INTERVIEW CLEARBAR<br/>PREPARE WITH INTENTION</span></div></aside>}
+        {isAuth&&<aside className="auth-introduction"><span className="eyebrow">YOUR THINKING. YOUR WORKSPACE.</span><h2>A little more<br/><em>deliberate.</em></h2><p>Build the knowledge. Work through the decisions. Keep what you learn.</p><div><StudioMark/><span>CLEARBAR<br/>PREPARE WITH INTENTION</span></div></aside>}
         <ScreenBoundary key={data.user?.id ?? 'signed-out'} resetKey={`${path}${location.search}`} {...screenFocus}><Suspense fallback={<ScreenLoading/>}><ScreenReady {...screenFocus}>{content}</ScreenReady></Suspense></ScreenBoundary>
       </main>
       {!isLanding&&!isAuth&&<div className="shell-footer"><span>Prepare with intention.</span><div><Link to="/faq">FAQ</Link><Link to="/privacy">Privacy</Link><Link to="/support">Support</Link></div></div>}

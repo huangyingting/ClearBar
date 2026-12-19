@@ -109,7 +109,7 @@ test('public admission remains honest and usable in forced colors', async ({ pag
   await page.setViewportSize({ width: 320, height: 900 });
   await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
   await page.goto('/login');
-  await expect(page.getByRole('heading', { name: 'Welcome to the ClearBar.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Welcome to ClearBar.' })).toBeVisible();
   await expect(page.getByText('New here? Use the invitation link', { exact: false })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Continue with Google' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Create an account', exact: true })).toHaveCount(0);
@@ -165,7 +165,7 @@ test('compact workspace retains hierarchy and uses custom target selection', asy
     panel: parseFloat(getComputedStyle(document.querySelector('.learning-path')!).paddingTop),
     gap: parseFloat(getComputedStyle(document.querySelector('.dashboard-grid')!).columnGap),
   }));
-  expect(density).toEqual({ header: 64, inset: 24, panel: 18, gap: 18 });
+  expect(density).toEqual({ header: 64, inset: 18, panel: 16, gap: 16 });
   const level = page.getByRole('combobox', { name: 'Level', exact: true });
   await level.click();
   await page.getByRole('option', { name: 'Staff', exact: true }).click();

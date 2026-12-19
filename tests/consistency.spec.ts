@@ -85,11 +85,11 @@ test('search discovers all lesson experiments and every saved quiz using public 
   const lessons = tracks.flatMap(track => track.lessons.filter(lesson => lesson.activities?.lab).map(lesson => `/learn/${track.id}/${lesson.id}`));
   await expect(page.locator('.search-results>a')).toHaveCount(lessons.length);
   for (const href of lessons) await expect(page.locator(`.search-results>a[href="${href}"]`)).toHaveCount(1);
-  await page.getByRole('textbox', { name: 'Search the ClearBar', exact: true }).fill('');
+  await page.getByRole('textbox', { name: 'Search ClearBar', exact: true }).fill('');
   await page.getByRole('button', { name: 'Quizzes', exact: true }).click();
   await expect(page.locator('.search-results>a')).toHaveCount(quizTopics.length);
   for (const topic of quizTopics) await expect(page.locator(`.search-results>a[href="/quiz/${topic.id}"]`)).toContainText(`${topic.count} original questions`);
-  await page.getByRole('textbox', { name: 'Search the ClearBar', exact: true }).fill('vesting');
+  await page.getByRole('textbox', { name: 'Search ClearBar', exact: true }).fill('vesting');
   const vesting = quizTopics.find(topic => topic.track === 'salary-negotiation' && topic.title.includes('vesting'))!;
   await expect(page.locator(`.search-results>a[href="/quiz/${vesting.id}"]`)).toHaveCount(1);
 });

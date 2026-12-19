@@ -50,7 +50,7 @@ export class ScreenBoundary extends Component<ScreenBoundaryProps, ScreenBoundar
       <p role="alert">A loading or display error stopped this screen. No action was retried and the page was not automatically reloaded.</p>
       <button className="button" onClick={() => window.location.reload()}>Reload page</button>
       <p className="fine-print">Reloading may discard unsaved changes on this page.</p>
-      <Link className="text-link" to="/">Back to the ClearBar</Link>
+      <Link className="text-link" to="/">Back to ClearBar</Link>
     </section></ScreenReady>;
   }
 }

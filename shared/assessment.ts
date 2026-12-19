@@ -63,8 +63,10 @@ function assessDimension(dimension: RubricDimension, problem: Problem, level: Le
     .map((sentence, index) => ({ sentence, index, hits: observed.filter(signal => signalInSentence(signal, sentence, problem)).length }))
     .filter(candidate => candidate.hits > 0)
     .sort((a, b) => b.hits - a.hits || a.index - b.index)
-    .slice(0, 2)
-    .map(candidate => quote(candidate.sentence));
+    .map(candidate => quote(candidate.sentence))
+    // A sentence repeated across turns is one piece of evidence, not two.
+    .filter((sentence, index, all) => all.indexOf(sentence) === index)
+    .slice(0, 2);
   return {
     id: dimension.id,
     rating: rateSignals(observed.length, dimension.bar[level], dimension.signals.length),
@@ -124,8 +126,8 @@ export function quoteFound(text: string, quote: string) {
 export function verifyJudgedAssessment(rubric: Rubric, level: Level, judged: JudgedDimension[], evidenceText: string): Assessment {
   const dimensions = rubric.dimensions.map(dimension => {
     const judgement = judged.find(candidate => candidate.id === dimension.id);
-    const evidence = (judgement?.evidence ?? []).map(item => item.trim())
-      .filter(item => quoteFound(evidenceText, item)).slice(0, 2).map(quote);
+    const evidence = [...new Set((judgement?.evidence ?? []).map(item => item.trim())
+      .filter(item => quoteFound(evidenceText, item)).map(quote))].slice(0, 2);
     const rating: BarRating = !judgement || !evidence.length || judgement.rating === 'insufficient' ? 'insufficient' : judgement.rating;
     const advice = ratingOrder.indexOf(rating) < ratingOrder.indexOf('at') ? judgement?.advice?.trim().slice(0, 400) : undefined;
     return { id: dimension.id, rating, signals: [], evidence: rating === 'insufficient' ? [] : evidence,

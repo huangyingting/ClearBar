@@ -8,7 +8,7 @@ export function routeError(error: unknown, event: string) {
     });
   }
   console.error(JSON.stringify({ event, reason: error instanceof Error ? error.name : 'unknown' }));
-  return Response.json({ error: 'The ClearBar could not complete this request.' }, {
+  return Response.json({ error: 'ClearBar could not complete this request.' }, {
     status: 500,
     headers: { 'Cache-Control': 'private, no-store' },
   });

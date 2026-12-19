@@ -11,7 +11,7 @@ export async function GET() {
     return Response.json({ status: 'ready', mode: 'service' }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     console.error(JSON.stringify({ event: 'readiness.failed', reason: error instanceof Error ? error.name : 'unknown' }));
-    return Response.json({ error: 'The ClearBar is not ready. Try again later.' }, {
+    return Response.json({ error: 'ClearBar is not ready. Try again later.' }, {
       status: 503,
       headers: { 'Cache-Control': 'no-store' },
     });

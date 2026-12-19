@@ -35,7 +35,7 @@ export function ManagedAuthPage() {
   const signIn = (provider: 'google') => `/api/auth/signin/${provider}?callbackUrl=${encodeURIComponent('/dashboard')}`;
 
   return <section className="auth-card">
-    <ShieldCheck size={28}/><h1>{data.user ? 'Your account security.' : 'Welcome to the ClearBar.'}</h1>
+    <ShieldCheck size={28}/><h1>{data.user ? 'Your account security.' : 'Welcome to ClearBar.'}</h1>
     {error && <p role="alert">{error}</p>}
     {data.user && !confirming ? <>
       <p>{data.user.identity?.status === 'active' ? `Signed in as ${data.user.name}.` : data.user.identity?.status === 'pending-verification' ? 'Add or verify a contact email before saving preparation or using member features.' : 'Account access is restricted. Open Account for support and sign-out options.'}</p>
@@ -603,7 +603,7 @@ export function ManagedAccountPage() {
         {!security?.fresh&&<p className="fine-print">Confirm an existing sign-in method again before requesting deletion.</p>}
       </section>
     </div>
-    <section className="panel"><h2>Password credential</h2>
+    <section className="panel account-password"><h2>Password credential</h2>
       <p>
         {authMethods?.hasPassword
           ? `Password sign-in is enabled${authMethods.passwordUpdatedAt ? ` (updated ${new Date(authMethods.passwordUpdatedAt).toLocaleString()})` : ''}.`

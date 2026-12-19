@@ -22,7 +22,7 @@ export function Landing() {
         <a className="hero-scroll" href="#disciplines"><ArrowDown size={15}/> FIND YOUR FOCUS</a>
       </div>
       <div className="preparation-map">
-        <div className="map-caption"><span>THE CLEARBAR METHOD</span><span>01 / 03</span></div>
+        <div className="map-caption"><span>HOW CLEARBAR WORKS</span><span>01 / 03</span></div>
         <div className="signal-art" aria-hidden="true">
           <svg viewBox="0 0 400 320" fill="none">
             <path d="M200 32v256M72 160h256M109 69l182 182M109 251L291 69" stroke="currentColor" strokeWidth="1"/>

@@ -35,10 +35,10 @@ export function Dashboard() {
   });
   return <div className="workspace-home">
     <datalist id="companies">{companies.map(item => <option key={item} value={item}/>)}</datalist>
-    <div className="dashboard-intro"><div><span className="eyebrow">YOUR PERSONAL WORKSPACE</span><h1>Make the next<br/><span>step count, {firstName}.</span></h1></div><Link className="button secondary" to="/premium/mock"><Plus size={17}/> New mock interview</Link></div>
-    {interview ? <section className="focus-panel" aria-label="Your next step">
-      <div><span className="eyebrow">{interview.label}</span><h2>{interview.title}</h2><p>{interview.description}</p><Link className="button" to={interview.to}>{interview.action} <ArrowRight size={18}/></Link></div>
-      <div className="focus-glyph" aria-hidden="true"><span>→</span><small>ONE STEP FORWARD</small></div>
+    <div className="dashboard-intro"><div><span className="eyebrow">YOUR WORKSPACE</span><h1>Welcome back, <span>{firstName}.</span></h1></div><Link className="button secondary" to="/premium/mock"><Plus size={17}/> New mock interview</Link></div>
+    {interview ? <section className="focus-panel focus-next" aria-label="Your next step">
+      <div><span className="eyebrow">{interview.label}</span><h2>{interview.title}</h2><p>{interview.description}</p></div>
+      <Link className="button" to={interview.to}>{interview.action} <ArrowRight size={18}/></Link>
     </section> : <section className="focus-panel focus-onboarding" aria-label="Your next step">
       <div><span className="eyebrow">START WITH YOUR INTERVIEW</span><h2>When is your next interview?</h2><p>Tell us the company and level. Every mock interview is then measured against that bar, and ClearBar tells you what to practise next.</p>
         <form className="target-form compact" onSubmit={saveTarget}>
@@ -86,7 +86,7 @@ export function Dashboard() {
     </div><aside className="dashboard-aside">
       <PeerInbox/>
       <section className="panel week-panel"><span className="eyebrow">SHOWING UP IS THE WORK</span><h3>Your last seven days</h3><div className="week-days">{week.map(day => <div key={day.key}><span className={data.state.activity.includes(day.key) ? 'active' : ''} aria-label={`${day.key}: ${data.state.activity.includes(day.key) ? 'active' : 'no activity'}`}>{data.state.activity.includes(day.key) ? <Check size={15}/> : <span/>}</span><small>{day.label}</small></div>)}</div><div className="streak-note"><strong>{week.filter(day => data.state.activity.includes(day.key)).length} active days</strong><span>UTC calendar</span></div></section>
-      <section className="review-note"><span className="eyebrow">CLOSE THE LOOP</span><h3>Know what<br/>stays with you.</h3><p>{data.state.review.length ? `${data.state.review.length} questions from your quizzes are ready for another look.` : 'A short quiz turns a good lesson into something you can recall.'}</p><Link className="text-link" to={data.state.review.length ? '/quiz/review' : '/quiz'}>{data.state.review.length ? 'Open your review' : 'Check your understanding'} <ArrowRight size={17}/></Link></section>
+      <section className="review-note"><span className="eyebrow">CLOSE THE LOOP</span><h3>Know what stays with you.</h3><p>{data.state.review.length ? `${data.state.review.length} questions from your quizzes are ready for another look.` : 'A short quiz turns a good lesson into something you can recall.'}</p><Link className="text-link" to={data.state.review.length ? '/quiz/review' : '/quiz'}>{data.state.review.length ? 'Open your review' : 'Check your understanding'} <ArrowRight size={17}/></Link></section>
       <div className="workspace-shortcuts"><Link to="/history"><Code2 size={19}/><span>History<small>Mock interviews and practice, newest first</small></span><ArrowRight size={17}/></Link><Link to="/learn/behavioral/stories"><BookOpen size={19}/><span>Story bank<small>Your experience, in your words</small></span><ArrowRight size={17}/></Link></div>
     </aside></div>
   </div>;

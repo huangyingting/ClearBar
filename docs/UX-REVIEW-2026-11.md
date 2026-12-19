@@ -43,3 +43,22 @@ repeat until readiness is stable → report the real interview.**
   it is remediation, linked from failing dimensions.
 - **Email notifications** (session booked, review received) need the account
   mail worker and a configured sender; the in-app inbox covers it meanwhile.
+
+## Density pass (2026-12-19)
+
+A second walkthrough with a seeded test member (a target, two finished
+exam-conditions interviews, one open interview and a practice draft) at
+1440 × 900 and 390 × 844. ClearBar is an information-dense workspace; the
+review looked for space spent on decoration rather than work, and for primary
+actions that fall out of reach.
+
+| Found | Change |
+|---|---|
+| The navigation did not fit a 900 px window; "How we check the examiner" sat under the profile block. | Tighter item heights, section spacing and profile block: every item fits without scrolling. |
+| Every page opened with a 46 px headline and a two-line description. | Page headings are 24–32 px with a one-line description; about 80 px more work above the fold on every page. |
+| The dashboard spent 400 px on a greeting and a decorative "one step forward" arrow before the next step. | A one-line welcome, and the next step as one bar with its action on the right. Learning paths are a two-column list; the review card no longer uses a 33 px headline. The page is 27% shorter. |
+| In a mock interview, Submit was 1,600 px down, below the whiteboard, and the brief column stretched to the full page height with nothing in it. | The action bar (status, Save draft, Submit) is sticky at the bottom of the answer panel, the brief stays in view beside it, and the header carries turn count and progress on one line. |
+| Reports showed the same sentence twice as evidence when an answer repeated it across turns, and listed four dimensions one under another. | Quoted evidence is de-duplicated (local and AI judges); dimensions sit two by two on wide screens; the exam record is one line. |
+| Mock setup overflowed a phone screen horizontally (441 px on a 390 px screen) because a long option label could not shrink. | Single-column grids use `minmax(0,1fr)`, so long labels truncate instead. |
+| Account settings stretched the profile panel to the height of its neighbour, stacked panels with no gap, and gave each password field the full 1,060 px width. | Panels align to their content, stacked panels are separated, and the password fields share one row. |
+| Empty states used 60 px of padding; checkbox rows 20 px margins. | 28 px and 6 px. |
