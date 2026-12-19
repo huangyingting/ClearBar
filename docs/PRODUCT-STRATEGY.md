@@ -141,24 +141,35 @@ uneasy, how they decide they are ready, and what they would pay for. If the
 recurring answers are "I can't tell if I'm good enough", "the AI always says
 I'm fine" and "I can't practice the pressure", Phase 1 is right.
 
-## Status (2026-11-27)
+## Status (2026-12-19)
 
 Every roadmap item is implemented; see
-[PREMIUM-WORKFLOWS.md](PREMIUM-WORKFLOWS.md) for behavior and boundaries.
+[PREMIUM-WORKFLOWS.md](PREMIUM-WORKFLOWS.md) for behavior and boundaries. The
+2026-12-18 core-loop pass ([#70](https://github.com/huangyingting/HelloInterview/issues/70))
+hardened the part of the product that has to be best:
 
 - **Examiner.** Level-anchored rubrics, a local evidence check, and an AI
-  examiner (`sandbox-ai-input-v2`, `gpt-6.1-sol` over Entra ID) whose quotes
-  the server verifies verbatim before giving credit.
-- **Exam room.** A server-timed countdown, blocked paste, recorded focus loss,
-  spoken answers and a design whiteboard.
-- **Record.** Readiness per target interview, never claimed from fewer than
-  three sessions.
-- **Transparency.** On the maintainer seed set (18 answers, not independent
-  labels), the AI examiner reaches 92% within-one-step agreement and weighted
-  kappa 0.68. The local check reaches 78% and 0.62, and is fooled by
-  keyword-stuffed answers. Measuring revealed that the first examiner prompt
-  was systematically too strict; a calibration instruction fixed most of it.
-  Results and limits are public on `/evaluation`.
+  examiner (`sandbox-ai-input-v3`, `gpt-6-luna` over Entra ID). It grades a
+  whole interview once, as the median of three independent gradings, and the
+  server verifies every quote verbatim before giving credit.
+- **Interviewer.** Between turns, an AI interviewer asks one follow-up about
+  what the candidate actually said. A turn never waits on AI: when the
+  interviewer is slow or unavailable, a rubric follow-up takes over.
+- **Exam room.** A server-timed countdown that follows the server's clock, a
+  hard time limit with a 15-second grace period, blocked paste, recorded focus
+  loss, spoken answers, a design whiteboard and an eight-turn full-length
+  option.
+- **Record.** Readiness per target interview counts only exam-conditions
+  interviews graded as a whole by the AI examiner, one per exercise, from the
+  last 60 days, and never fewer than three.
+- **Transparency.** The maintainer seed set (23 cases, including 3 whole
+  interviews and 2 adversarial answers) is not independent labels. On it, the
+  AI examiner reaches 91% within-one-step agreement and weighted kappa 0.72.
+  Across three runs of the same answers, 9% of its dimension ratings change,
+  none by more than one step, compared with 23% for a single grading. The
+  local check reaches 80% and 0.62 and is fooled by keyword-stuffed answers.
+  A prompt injection did not raise the AI examiner's ratings. Results and
+  limits are public on `/evaluation`.
 - **Network.** Post-interview reports (k-anonymous aggregates, readiness
   calibration once enough outcomes exist), anonymous asynchronous peer review
   (independent labels with consent), and an AI-assisted coding simulator.

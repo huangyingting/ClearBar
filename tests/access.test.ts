@@ -20,7 +20,7 @@ test('managed client decisions cannot fall back to demo plans and enforce exclus
 
 test('client access fails closed without server-verified access grants even when state contains a demo plan', () => {
   const data: Bootstrap = { user: { id: 'owner', name: 'Fixture', email: '', demo: false }, state: { ...emptyState(), plan: 'month', planExpiresAt: new Date(2000).toISOString() },
-    capabilities: { ai: true, aiModel: 'gpt-6.1-sol', commerce: 'disabled', community: 'read-only', fieldMetrics: false } };
+    capabilities: { ai: true, aiModel: 'gpt-6-luna', commerce: 'disabled', community: 'read-only', fieldMetrics: false } };
   assert.equal(canUse(data, 'project.create', 1999), false);
   assert.equal(canUse(data, 'archive.own.export', 1999), false);
   assert.equal(canUse(data, 'ai.feedback.consume', 1999), false);

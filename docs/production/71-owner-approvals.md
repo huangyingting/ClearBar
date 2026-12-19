@@ -63,21 +63,36 @@ address; re-enabling content filters is optional for this use case.
 ### Amendment of 2026-12-18: the core interview loop
 
 The owner approved the core-loop changes in [#70](https://github.com/huangyingting/HelloInterview/issues/70)
-in the working session of 2026-12-18. They replace three values in the table
-above:
+in the working session of 2026-12-18. On the same day the owner moved managed
+AI to a different resource and model. Together these replace five values in the
+table above:
 
 | Decision | Approved value |
 |---|---|
+| Provider and resource | Azure OpenAI resource `icsuaoaieus2` (East US 2, subscription `b99b5b7c-…`, tenant `cda45820-…`), replacing `icsuaaije`. The ceilings above bound only this application's requests on it. Key authentication is disabled. The deployment uses content filter policy `Microsoft.DefaultV2`, so filters are on. |
+| Model and prices | Deployment `gpt-6-luna`, revision `gpt-6-luna-2026-09-22`, Global Standard, API version `2025-04-01-preview`. Retail meters `6-luna ShortCo Inp Std Gl` and `6-luna ShortCo Opt Std Gl` give US$0.10 per million input tokens and US$0.50 per million output tokens (`100000` and `500000` micro-dollars), 20 times cheaper than `gpt-6.1-sol`. |
 | Prompt and input policy | `sandbox-ai-input-v3`: `managed-ai-interviewer-v1` asks mock-interview follow-ups, `managed-ai-examiner-v3` grades practice answers and whole interviews, and `managed-ai-project-v3` reviews projects; tutor stays v2. Server-side quote verification and the input and output bounds are unchanged. Snapshots retained under v1 or v2 are refused for reconciliation, never reinterpreted. |
-| Consent | Acknowledged **once per mock interview at setup** for its follow-ups and its single grade, instead of on every turn. Practice feedback and project review still ask on each request. The notice now names both purposes: "Your saved answers, the exercise and its rubric are sent to Azure OpenAI (gpt-6.1-sol, Global Standard) to ask follow-up questions and to grade your work." The rest of the notice is unchanged. |
+| Consent | Acknowledged **once per mock interview at setup** for its follow-ups and its single grade, instead of on every turn. Practice feedback and project review still ask on each request. The notice now names both purposes: "Your saved answers, the exercise and its rubric are sent to Azure OpenAI (gpt-6-luna, Global Standard) to ask follow-up questions and to grade your work." The rest of the notice is unchanged. |
 | Allowance | `sandbox-ai-usage-v2`: 200 units a month, with weights of 1 for tutor, feedback and mock calls and 2 for projects. A three-turn interview costs 3 units, down from 6. Global ceilings (US$2 a day, US$20 a month), concurrency and queue age are unchanged. Windows opened under v1 keep their limits until they end. |
+
+The operated identity is a new app registration, `interview-studio-ai`
+(application ID `4c56f0df-9854-4118-ac56-e462ac719890`), in the resource's
+tenant. It holds only **Cognitive Services OpenAI User** on `icsuaoaieus2`. Its
+certificate credential reuses the key pair generated on, and never moved off,
+the production VM; only the public certificate is registered. The earlier
+registration in the `icsuaaije` tenant is no longer used.
+
+**Measured on the evaluation set (2026-12-19).** Every examiner judgement is
+the median of three independent gradings; see
+[#74](https://github.com/huangyingting/HelloInterview/issues/74) and `/evaluation`.
+- One grading costs about US$0.0007; a three-sample judgement about US$0.002.
+- A three-turn interview (two follow-ups and one grade) costs about US$0.003.
+- The US$20 monthly ceiling therefore covers several thousand interviews, and
+  per-member units are the binding limit.
 
 A dispatch with no possible outcome after ten minutes is now settled at its
 cost ceiling, so it no longer blocks a member
-([#72](https://github.com/huangyingting/HelloInterview/issues/72)). With the
-higher allowance, the US$20 monthly ceiling is the binding limit, at about
-300 three-turn interviews a month across all members. Raising it is a
-separate owner decision.
+([#72](https://github.com/huangyingting/HelloInterview/issues/72)).
 
 ## Community and peer practice (#12)
 

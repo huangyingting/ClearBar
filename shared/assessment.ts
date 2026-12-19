@@ -103,7 +103,7 @@ export function mockEvidenceText(answer: string, board?: Whiteboard) {
   return drawn ? `${answer}\n${drawn}` : answer;
 }
 
-export interface JudgedDimension { id: string; rating: BarRating; evidence: string[]; rationale?: string; advice?: string }
+export interface JudgedDimension { id: string; rating: BarRating; evidence: string[]; rationale?: string | null; advice?: string | null }
 const minimumQuote = 8;
 function normalized(text: string) {
   return text.toLowerCase().replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim();
@@ -131,6 +131,24 @@ export function verifyJudgedAssessment(rubric: Rubric, level: Level, judged: Jud
     return { id: dimension.id, rating, signals: [], evidence: rating === 'insufficient' ? [] : evidence,
       ...(judgement?.rationale?.trim() ? { rationale: judgement.rationale.trim().slice(0, 400) } : {}),
       ...(advice ? { advice } : {}) };
+  });
+  return { rubric: rubric.id, level, judge: 'ai', verdict: verdictFor(dimensions), dimensions };
+}
+
+/**
+ * The examiner grades the same answer several times independently. Each
+ * grading is verified on its own, then every dimension takes the median
+ * verified rating (the lower middle for an even count), with the evidence and
+ * reasons of a grading that gave it. A single grading of the same answer
+ * changes often enough to flip verdicts; the median is far steadier.
+ */
+export function verifyJudgedSamples(rubric: Rubric, level: Level, samples: JudgedDimension[][], evidenceText: string): Assessment {
+  const verified = samples.map(sample => verifyJudgedAssessment(rubric, level, sample, evidenceText));
+  if (verified.length === 1) return verified[0];
+  const dimensions = rubric.dimensions.map(dimension => {
+    const options = verified.map(assessment => assessment.dimensions.find(d => d.id === dimension.id)!)
+      .sort((a, b) => ratingOrder.indexOf(a.rating) - ratingOrder.indexOf(b.rating));
+    return options[Math.floor((options.length - 1) / 2)];
   });
   return { rubric: rubric.id, level, judge: 'ai', verdict: verdictFor(dimensions), dimensions };
 }

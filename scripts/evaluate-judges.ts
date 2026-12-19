@@ -1,5 +1,5 @@
 import { writeFileSync } from 'node:fs';
-import { assessEvidence, transcriptEvidenceText, verifyJudgedAssessment } from '../shared/assessment';
+import { assessEvidence, transcriptEvidenceText, verifyJudgedSamples, type JudgedDimension } from '../shared/assessment';
 import { problems } from '../shared/catalog';
 import { caseText, goldenCases, goldenSetProvenance, goldenSetVersion, type GoldenCase } from '../shared/evaluation/golden-set';
 import { consistency, evaluateJudge } from '../shared/evaluation/metrics';
@@ -16,8 +16,9 @@ import { digest, encodePayload } from '../server/jobs/schema';
  * re-evaluated. `--ai` also grades every golden case with the configured
  * managed AI examiner, through the same input builders and server-side quote
  * verification production uses: single answers as practice feedback, whole
- * interviews as a completed mock interview. `--repeat N` grades every case N
- * times to measure how stable the examiner is. Agreement uses the first run.
+ * interviews as a completed mock interview, each as the median of the
+ * provider's independent gradings. `--repeat N` grades every case N times to
+ * measure how stable the published judgement is. Agreement uses the first run.
  */
 function problemFor(item: GoldenCase) {
   const problem = problems.find(candidate => candidate.id === item.problemId);
@@ -50,8 +51,9 @@ async function aiJudge() {
         data,
       });
       cost += result.actualCostMicros;
-      const output = result.result.output as { assessment?: { dimensions: Parameters<typeof verifyJudgedAssessment>[2] } };
-      runs[run][item.id] = verifyJudgedAssessment(rubric, item.level, output.assessment?.dimensions ?? [], session ? transcriptEvidenceText(session) : item.answer!);
+      const output = result.result.output as { assessment?: { dimensions: JudgedDimension[] }; samples?: { dimensions: JudgedDimension[] }[] };
+      const samples = output.samples?.map(sample => sample.dimensions) ?? [output.assessment?.dimensions ?? []];
+      runs[run][item.id] = verifyJudgedSamples(rubric, item.level, samples, session ? transcriptEvidenceText(session) : item.answer!);
       process.stderr.write(`judged ${item.id} (run ${run + 1})\n`);
     }
   }));

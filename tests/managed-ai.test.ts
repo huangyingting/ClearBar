@@ -8,6 +8,9 @@ import { promisify } from 'node:util';
 import { loadManagedAiConfig, ManagedAiConfigurationError } from '../server/ai/config';
 import { ManagedAiProvider, ManagedAiProviderError } from '../server/ai/provider';
 import { ManagedAiWorker, type ManagedAiProviderClient } from '../server/ai/worker';
+import { managedAiResultSchema, modelResultSchema } from '../server/ai/schema';
+import { verifyJudgedAssessment, verifyJudgedSamples } from '../shared/assessment';
+import { rubricFor } from '../shared/rubrics';
 import { Entitlements } from '../server/entitlements';
 import { migrateJobs } from '../server/jobs';
 import { digest, encodePayload } from '../server/jobs/schema';
@@ -92,7 +95,7 @@ test('managed AI configuration is explicit, immutable and never infers pricing o
   assert.equal(config.input.model.id, 'fixture-deployment');
   assert.equal(config.input.model.revision, 'fixture-model-revision');
   assert.equal(config.usage.ownerConcurrency, 1);
-  assert.equal(config.costCeilingMicros, 73536);
+  assert.equal(config.costCeilingMicros, 3 * 73536, 'An examiner judgement may make three bounded calls.');
   assert.equal(config.input.id, 'sandbox-ai-input-v3');
   assert.deepEqual(Object.values(config.input.prompts).map(prompt => prompt.version), ['managed-ai-tutor-v2', 'managed-ai-examiner-v3', 'managed-ai-examiner-v3', 'managed-ai-interviewer-v1', 'managed-ai-project-v3']);
   assert.match(config.input.prompts.mock.text, /verbatim/);
@@ -139,7 +142,7 @@ test('Azure transport pins deployment, auth, output bounds, validated JSON and m
     data: { answer: 'Synthetic saved learner response.' },
   });
   assert.equal(result.result.kind, 'feedback');
-  assert.equal(result.actualCostMicros, 20);
+  assert.equal(result.actualCostMicros, 60, 'Practice feedback is graded three times, and every call is paid for.');
   assert.equal(captured?.apiKey, 'fixture-key');
   assert.equal(captured?.url, '/openai/deployments/fixture-deployment/chat/completions?api-version=2025-04-01-preview');
   assert.equal((captured?.body as { max_completion_tokens: number }).max_completion_tokens, 4000);
@@ -632,4 +635,47 @@ test('a dispatch with no possible outcome is settled at its cost ceiling after t
   assert.ok(blocked);
   const next = await f.worker.inputs.enqueue(f.worker.usage, f.worker.jobs, { ...f.request, key: randomUUID() }, f.aiConfig.costCeilingMicros);
   assert.deepEqual(await f.worker.processNext(), { state: 'completed', operationId: next.operationId });
+});
+
+test('an examiner that sends null for an omitted rationale or advice is still valid output', () => {
+  const output = { score: 60, strengths: [], improvements: [], summary: 'Synthetic.', assessment: { dimensions: [
+    { id: 'navigation', rating: 'at', evidence: ['quoted words here'], rationale: null, advice: null },
+  ] } };
+  const parsed = managedAiResultSchema.parse({ kind: 'mock', output });
+  assert.ok('assessment' in parsed.output);
+  assert.equal(verifyJudgedAssessment(rubricFor('system-design'), 'Senior', parsed.output.assessment!.dimensions, 'quoted words here').dimensions[0].advice, undefined);
+});
+
+test('examiner gradings are sampled three times and combined by median; a model cannot supply its own samples', async t => {
+  let calls = 0;
+  const ratings = ['below', 'above', 'at'] as const;
+  const server = createServer(async (request, response) => {
+    for await (const _chunk of request) { /* drain */ }
+    const rating = ratings[calls++ % 3];
+    response.setHeader('Content-Type', 'application/json');
+    response.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ score: 70, strengths: [], improvements: [], summary: `Graded ${rating}.`,
+      assessment: { dimensions: [{ id: 'navigation', rating, evidence: ['I assume 10k reads per second'] }] } }) } }], usage: { prompt_tokens: 10, completion_tokens: 5 } }));
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve())));
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const config = loadManagedAiConfig(settings({ AZURE_OPENAI_ENDPOINT: `http://127.0.0.1:${address.port}` }));
+  assert.ok(config);
+  const envelope = (kind: 'mock' | 'feedback', data: Record<string, unknown>) => ({
+    authority: config.input.id, policyHash: digest(encodePayload(config.input, 131072)), model: config.input.model,
+    prompt: { ...config.input.prompts.mock, hash: digest(config.input.prompts.mock.text) },
+    source: { kind, id: 'mock-fixture', revision: 0, hash: digest('source'), contentVersion: null }, data,
+  });
+  const provider = new ManagedAiProvider(config.provider);
+  const graded = await provider.evaluate(envelope('mock', { phase: 'grade' }));
+  assert.equal(calls, 3);
+  const output = graded.result.output as { samples?: { dimensions: { rating: string }[] }[] };
+  assert.deepEqual(output.samples?.map(sample => sample.dimensions[0].rating), ['below', 'above', 'at']);
+  const median = verifyJudgedSamples(rubricFor('system-design'), 'Senior', output.samples!.map(sample => sample.dimensions as Parameters<typeof verifyJudgedSamples>[2][number]), 'I assume 10k reads per second.');
+  assert.equal(median.dimensions[0].rating, 'at');
+  await provider.evaluate(envelope('mock', { phase: 'follow-up' })).catch(() => undefined);
+  assert.equal(calls, 4, 'An interviewer follow-up is a single call.');
+  assert.throws(() => modelResultSchema.parse({ kind: 'feedback', output: { score: 1, strengths: [], improvements: [], summary: 'x', samples: [{ dimensions: [] }] } }));
 });

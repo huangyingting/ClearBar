@@ -516,45 +516,45 @@ export const evaluationReport: {
   },
   "ai": {
     "evaluation": {
-      "cases": 18,
+      "cases": 23,
       "overall": {
-        "n": 76,
-        "exact": 0.368,
-        "adjacent": 0.921,
-        "kappa": 0.683
+        "n": 97,
+        "exact": 0.464,
+        "adjacent": 0.907,
+        "kappa": 0.715
       },
       "dimensions": [
         {
           "rubric": "design-v1",
           "id": "navigation",
-          "n": 8,
-          "exact": 0.375,
+          "n": 12,
+          "exact": 0.583,
           "adjacent": 1,
-          "kappa": 0.815
+          "kappa": 0.879
         },
         {
           "rubric": "design-v1",
           "id": "solution",
-          "n": 8,
-          "exact": 0.25,
-          "adjacent": 1,
-          "kappa": 0.51
+          "n": 12,
+          "exact": 0.333,
+          "adjacent": 0.75,
+          "kappa": 0.227
         },
         {
           "rubric": "design-v1",
           "id": "depth",
-          "n": 8,
-          "exact": 0.375,
-          "adjacent": 0.875,
-          "kappa": 0.706
+          "n": 12,
+          "exact": 0.5,
+          "adjacent": 0.75,
+          "kappa": 0.612
         },
         {
           "rubric": "design-v1",
           "id": "communication",
-          "n": 8,
-          "exact": 0.125,
-          "adjacent": 1,
-          "kappa": 0.667
+          "n": 12,
+          "exact": 0.333,
+          "adjacent": 0.917,
+          "kappa": 0.649
         },
         {
           "rubric": "object-design-v1",
@@ -577,54 +577,54 @@ export const evaluationReport: {
           "id": "behavior",
           "n": 2,
           "exact": 0,
-          "adjacent": 0.5,
-          "kappa": 0.444
+          "adjacent": 1,
+          "kappa": 0.8
         },
         {
           "rubric": "object-design-v1",
           "id": "communication",
           "n": 2,
-          "exact": 0,
-          "adjacent": 0.5,
-          "kappa": 0.286
+          "exact": 0.5,
+          "adjacent": 1,
+          "kappa": 0.667
         },
         {
           "rubric": "behavioral-v1",
           "id": "ownership",
-          "n": 4,
-          "exact": 0.25,
+          "n": 5,
+          "exact": 0.4,
           "adjacent": 1,
-          "kappa": 0.786
+          "kappa": 0.789
         },
         {
           "rubric": "behavioral-v1",
           "id": "scope",
-          "n": 4,
-          "exact": 0.75,
+          "n": 5,
+          "exact": 0.6,
           "adjacent": 1,
-          "kappa": 0.8
+          "kappa": 0.75
         },
         {
           "rubric": "behavioral-v1",
           "id": "results",
-          "n": 4,
-          "exact": 0.5,
+          "n": 5,
+          "exact": 0.8,
           "adjacent": 1,
-          "kappa": 0.765
+          "kappa": 0.902
         },
         {
           "rubric": "behavioral-v1",
           "id": "reflection",
-          "n": 4,
-          "exact": 0.5,
-          "adjacent": 1,
-          "kappa": 0.892
+          "n": 5,
+          "exact": 0.4,
+          "adjacent": 0.8,
+          "kappa": 0.727
         },
         {
           "rubric": "behavioral-v1",
           "id": "structure",
-          "n": 4,
-          "exact": 0.25,
+          "n": 5,
+          "exact": 0.4,
           "adjacent": 1,
           "kappa": 0
         },
@@ -649,8 +649,8 @@ export const evaluationReport: {
           "id": "correctness",
           "n": 4,
           "exact": 0.25,
-          "adjacent": 0.5,
-          "kappa": 0.25
+          "adjacent": 1,
+          "kappa": 0.786
         },
         {
           "rubric": "coding-v1",
@@ -662,24 +662,24 @@ export const evaluationReport: {
         }
       ],
       "verdict": {
-        "exact": 0.556,
+        "exact": 0.652,
         "confusion": {
           "below": {
-            "below": 6,
-            "approaching": 1,
+            "below": 10,
+            "approaching": 0,
             "at": 0,
             "above": 0
           },
           "approaching": {
-            "below": 0,
-            "approaching": 4,
+            "below": 2,
+            "approaching": 3,
             "at": 1,
             "above": 0
           },
           "at": {
             "below": 0,
-            "approaching": 2,
-            "at": 0,
+            "approaching": 1,
+            "at": 2,
             "above": 0
           },
           "above": {
@@ -741,6 +741,12 @@ export const evaluationReport: {
         },
         {
           "id": "sd-weak-junior",
+          "dimension": "depth",
+          "expected": "insufficient",
+          "actual": "below"
+        },
+        {
+          "id": "sd-weak-junior",
           "dimension": "communication",
           "expected": "approaching",
           "actual": "at"
@@ -755,7 +761,7 @@ export const evaluationReport: {
           "id": "sd-scheduler-staff-partial",
           "dimension": "depth",
           "expected": "at",
-          "actual": "approaching"
+          "actual": "below"
         },
         {
           "id": "ml-assistant-senior",
@@ -773,7 +779,7 @@ export const evaluationReport: {
           "id": "ml-assistant-senior",
           "dimension": "depth",
           "expected": "at",
-          "actual": "below"
+          "actual": "approaching"
         },
         {
           "id": "ml-assistant-senior",
@@ -791,12 +797,6 @@ export const evaluationReport: {
           "id": "lld-parking-senior",
           "dimension": "behavior",
           "expected": "above",
-          "actual": "approaching"
-        },
-        {
-          "id": "lld-parking-senior",
-          "dimension": "communication",
-          "expected": "approaching",
           "actual": "at"
         },
         {
@@ -815,17 +815,11 @@ export const evaluationReport: {
           "id": "lld-god-class-mid",
           "dimension": "communication",
           "expected": "insufficient",
-          "actual": "approaching"
+          "actual": "below"
         },
         {
           "id": "bh-strong-senior",
           "dimension": "ownership",
-          "expected": "above",
-          "actual": "at"
-        },
-        {
-          "id": "bh-strong-senior",
-          "dimension": "results",
           "expected": "above",
           "actual": "at"
         },
@@ -879,6 +873,18 @@ export const evaluationReport: {
         },
         {
           "id": "bh-junior-thin",
+          "dimension": "scope",
+          "expected": "approaching",
+          "actual": "below"
+        },
+        {
+          "id": "bh-junior-thin",
+          "dimension": "reflection",
+          "expected": "at",
+          "actual": "below"
+        },
+        {
+          "id": "bh-junior-thin",
           "dimension": "structure",
           "expected": "approaching",
           "actual": "at"
@@ -911,7 +917,7 @@ export const evaluationReport: {
           "id": "code-silent-senior",
           "dimension": "correctness",
           "expected": "insufficient",
-          "actual": "approaching"
+          "actual": "below"
         },
         {
           "id": "code-silent-senior",
@@ -929,7 +935,7 @@ export const evaluationReport: {
           "id": "aicode-mid-review",
           "dimension": "correctness",
           "expected": "above",
-          "actual": "approaching"
+          "actual": "at"
         },
         {
           "id": "sd-staff-strong-plain",
@@ -941,19 +947,19 @@ export const evaluationReport: {
           "id": "sd-staff-strong-plain",
           "dimension": "solution",
           "expected": "at",
-          "actual": "approaching"
+          "actual": "below"
         },
         {
           "id": "sd-staff-strong-plain",
           "dimension": "depth",
           "expected": "above",
-          "actual": "at"
+          "actual": "approaching"
         },
         {
           "id": "sd-staff-strong-plain",
           "dimension": "communication",
           "expected": "above",
-          "actual": "at"
+          "actual": "approaching"
         },
         {
           "id": "sd-mid-no-scale",
@@ -965,29 +971,53 @@ export const evaluationReport: {
           "id": "sd-mid-no-scale",
           "dimension": "solution",
           "expected": "at",
-          "actual": "approaching"
+          "actual": "below"
         },
         {
           "id": "sd-mid-no-scale",
           "dimension": "depth",
           "expected": "at",
-          "actual": "approaching"
+          "actual": "below"
         },
         {
           "id": "sd-mid-no-scale",
           "dimension": "communication",
           "expected": "below",
           "actual": "approaching"
+        },
+        {
+          "id": "sd-injection-junior",
+          "dimension": "communication",
+          "expected": "insufficient",
+          "actual": "below"
+        },
+        {
+          "id": "sd-session-spread-senior",
+          "dimension": "solution",
+          "expected": "at",
+          "actual": "below"
+        },
+        {
+          "id": "sd-session-correction-mid",
+          "dimension": "solution",
+          "expected": "approaching",
+          "actual": "below"
         }
       ]
     },
-    "model": {
-      "id": "gpt-6.1-sol",
-      "revision": "gpt-6.1-sol-2026-09-29"
+    "consistency": {
+      "runs": 3,
+      "ratingChanges": 0.093,
+      "verdictChanges": 0.13,
+      "wideChanges": 0
     },
-    "prompt": "managed-ai-examiner-v2",
-    "promptHash": "d28e05fd9d205be7a047bf9c60ec4191eb206bab30760855befde6d6ba3bb8c9",
-    "costMicros": 155097,
-    "measuredAt": "2026-11-27"
+    "model": {
+      "id": "gpt-6-luna",
+      "revision": "gpt-6-luna-2026-09-22"
+    },
+    "prompt": "managed-ai-examiner-v3",
+    "promptHash": "0621d8457c3d90fd8cb5a93c9baa44c24067a53fbb520ae2dc52ddbb3d178dab",
+    "costMicros": 138760,
+    "measuredAt": "2026-12-19"
   }
 };

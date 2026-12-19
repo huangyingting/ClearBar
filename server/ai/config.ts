@@ -47,6 +47,9 @@ export const managedAiPrompts = Object.freeze({
   project: Object.freeze({ version: 'managed-ai-project-v3', text: projectPrompt }),
 });
 
+/** Independent examiner gradings combined by median; three halved how often a rating changed between gradings of the same answer. */
+export const examinerSamples = 3;
+
 export class ManagedAiConfigurationError extends Error {
   constructor(setting: string, requirement: string) {
     super(`${setting} ${requirement}`);
@@ -176,7 +179,8 @@ export function loadManagedAiConfig(env: Readonly<Record<string, string | undefi
   const maxInputBytes = 65_536;
   const maxInputTokensForCost = 65_536;
   const maxCompletionTokens = 4000;
-  const costCeilingMicros = Math.ceil(
+  // An examiner judgement makes several bounded calls, so its ceiling covers all of them.
+  const costCeilingMicros = examinerSamples * Math.ceil(
     (maxInputTokensForCost * inputPrice + maxCompletionTokens * outputPrice) / 1_000_000,
   );
   const usage: UsagePolicy = {

@@ -1,6 +1,8 @@
 import { z } from 'zod';
-import type { ManagedAiConfig } from './config';
-import { managedAiResultSchema, type ManagedAiResult } from './schema';
+import { examinerSamples, type ManagedAiConfig } from './config';
+import { managedAiResultSchema, modelResultSchema, type ManagedAiResult } from './schema';
+
+type ModelResult = z.infer<typeof modelResultSchema>;
 import { HttpError } from '../http-error';
 import { digest, encodePayload } from '../jobs/schema';
 import { inputEnvelopeSchema } from '../usage/schema';
@@ -97,12 +99,46 @@ export class ManagedAiProvider {
     }
   }
 
+  /**
+   * Examiner judgements (practice feedback, project review and a whole
+   * interview's grade) are sampled independently and combined by median at
+   * publication, because a single grading of the same answer changes often.
+   * Tutor replies and interviewer follow-ups are single calls.
+   */
   async evaluate(input: unknown, signal?: AbortSignal): Promise<{
     result: ManagedAiResult;
     resultHash: string;
     actualCostMicros: number;
   }> {
     const envelope = inputEnvelopeSchema.parse(input);
+    const kind = envelope.source.kind;
+    const sampled = kind === 'feedback' || kind === 'project' || kind === 'mock' && envelope.data.phase === 'grade';
+    const settled = await Promise.allSettled(Array.from({ length: sampled ? examinerSamples : 1 }, () => this.call(envelope, signal)));
+    let actualCostMicros = 0;
+    const valid: ModelResult[] = [], hashes: string[] = [];
+    for (const outcome of settled) {
+      if (outcome.status === 'fulfilled') {
+        actualCostMicros += outcome.value.measured.actualCostMicros;
+        hashes.push(outcome.value.measured.resultHash);
+        valid.push(outcome.value.result);
+      } else if (outcome.reason instanceof ManagedAiProviderError && outcome.reason.measured) {
+        actualCostMicros += outcome.reason.measured.actualCostMicros;
+        hashes.push(outcome.reason.measured.resultHash);
+      } else {
+        // Any call without a known cost leaves the whole outcome unknown.
+        throw outcome.reason;
+      }
+    }
+    if (!valid.length) {
+      throw new ManagedAiProviderError('invalid-response', 'The managed AI provider output fields were invalid.', { actualCostMicros, resultHash: digest(hashes.join(':')) });
+    }
+    const first = valid[0];
+    const samples = valid.flatMap(item => 'assessment' in item.output && item.output.assessment ? [item.output.assessment] : []);
+    const result = managedAiResultSchema.parse(sampled && samples.length ? { ...first, output: { ...first.output, samples } } : first);
+    return { result, resultHash: digest(encodePayload(result)), actualCostMicros };
+  }
+
+  private async call(envelope: z.infer<typeof inputEnvelopeSchema>, signal?: AbortSignal) {
     const body = {
       max_completion_tokens: this.config.maxCompletionTokens,
       // Every prompt asks for one JSON object; JSON mode makes malformed output rarer.
@@ -154,10 +190,9 @@ export class ManagedAiProvider {
       throw new ManagedAiProviderError('cost-unavailable', 'The managed AI provider cost could not be measured.');
     }
     const measured = { actualCostMicros, resultHash: digest(parsed.choices[0].message.content) };
-    const kind = envelope.source.kind;
-    let result: ManagedAiResult;
+    let result: ModelResult;
     try {
-      result = managedAiResultSchema.parse({ kind, output: jsonContent(parsed.choices[0].message.content) });
+      result = modelResultSchema.parse({ kind: envelope.source.kind, output: jsonContent(parsed.choices[0].message.content) });
     } catch (error) {
       if (error instanceof z.ZodError || error instanceof ManagedAiProviderError) {
         throw new ManagedAiProviderError('invalid-response', 'The managed AI provider output fields were invalid.', measured);
@@ -167,6 +202,6 @@ export class ManagedAiProvider {
     if (result.kind === 'mock' && (envelope.data.phase === 'follow-up' ? !('question' in result.output) : !('assessment' in result.output && result.output.assessment))) {
       throw new ManagedAiProviderError('invalid-response', 'The managed AI provider output does not match the interview phase.', measured);
     }
-    return { result, resultHash: digest(encodePayload(result)), actualCostMicros };
+    return { result, measured };
   }
 }

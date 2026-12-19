@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { problems } from '../../shared/catalog';
-import { assessEvidence, attemptEvidenceText, projectEvidenceText, transcriptEvidenceText, verifyJudgedAssessment, whiteboardText } from '../../shared/assessment';
+import { assessEvidence, attemptEvidenceText, projectEvidenceText, transcriptEvidenceText, verifyJudgedAssessment, verifyJudgedSamples } from '../../shared/assessment';
 import { exerciseBrief, followUpInput, gradeInput, practiceInput, recordMockTurn, type MockPhase } from '../../shared/interview';
 import { aiCollaborationRubric, rubricBrief, rubricFor, type Rubric } from '../../shared/rubrics';
 import { emptyState } from '../../shared/domain';
@@ -28,10 +28,15 @@ type InputRow = z.infer<typeof inputRowSchema>;
 type AiFeedback = Extract<ManagedAiResult, { kind: 'feedback' }>['output'];
 
 /** AI feedback whose rubric judgement is verified against the candidate's text; without one, the local check applies. */
+/** The examiner's verified judgement: the median of its independent gradings when it was sampled. */
+function examinerAssessment(output: AiFeedback, rubric: Rubric, level: Level, evidenceText: string) {
+  if (output.samples?.length) return verifyJudgedSamples(rubric, level, output.samples.map(sample => sample.dimensions), evidenceText);
+  return output.assessment ? verifyJudgedAssessment(rubric, level, output.assessment.dimensions, evidenceText) : undefined;
+}
 function judgedFeedback(output: AiFeedback, rubric: Rubric, level: Level, evidenceText: string, problem: Problem | null): Feedback {
-  const { assessment: judgement, ...feedback } = output;
-  const assessment = judgement ? verifyJudgedAssessment(rubric, level, judgement.dimensions, evidenceText)
-    : problem ? assessEvidence(problem, level, evidenceText, rubric) : undefined;
+  const { assessment: _judgement, samples: _samples, ...feedback } = output;
+  const assessment = examinerAssessment(output, rubric, level, evidenceText)
+    ?? (problem ? assessEvidence(problem, level, evidenceText, rubric) : undefined);
   return { ...feedback, source: 'ai', ...(assessment ? { assessment } : {}) };
 }
 const brief = exerciseBrief;
@@ -280,7 +285,7 @@ export class SandboxInputs {
             if (!('assessment' in output) || !output.assessment || !mock.completedAt || mock.assessment) {
               throw new HttpError(409, 'The saved mock interview changed before managed AI grading was published.');
             }
-            const judged = verifyJudgedAssessment(rubricFor(problem.track), mock.level, output.assessment.dimensions, transcriptEvidenceText(mock));
+            const judged = examinerAssessment(output, rubricFor(problem.track), mock.level, transcriptEvidenceText(mock))!;
             mock.assessment = { ...judged, scope: 'session', summary: output.summary.slice(0, 1000) };
             mock.revision += 1;
           }

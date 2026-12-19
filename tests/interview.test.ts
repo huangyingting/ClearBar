@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { transcriptEvidenceText, verifyJudgedAssessment } from '../shared/assessment';
+import { transcriptEvidenceText, verifyJudgedAssessment, verifyJudgedSamples } from '../shared/assessment';
 import { problems } from '../shared/catalog';
 import { emptyState } from '../shared/domain';
 import { awaitingGrade, followUpInput, gradeInput, recordMockTurn, weakestDimension } from '../shared/interview';
@@ -67,4 +67,16 @@ test('an AI-graded interview awaits its grade and becomes the next step until it
   const state = { ...emptyState(), mocks: [done] };
   assert.equal(nextInterviewStep(state)?.action, 'Grade the interview');
   assert.equal(nextInterviewStep(state)?.to, '/premium/mock/mock');
+});
+
+test('independent gradings combine by the median verified rating, so an unverifiable quote cannot raise it', () => {
+  const rubric = rubricFor(problem.track), text = 'First, I assume 10k redirects per second at peak.';
+  const grading = (rating: 'below' | 'at' | 'above', quote: string) => [{ id: 'navigation', rating, evidence: [quote], rationale: `Rated ${rating}.` }];
+  const median = verifyJudgedSamples(rubric, 'Senior', [grading('above', 'I assume 10k redirects per second'), grading('at', 'I assume 10k redirects'), grading('below', 'First, I assume')], text);
+  assert.equal(median.dimensions[0].rating, 'at');
+  assert.equal(median.dimensions[0].rationale, 'Rated at.');
+  const fabricated = verifyJudgedSamples(rubric, 'Senior', [grading('above', 'quorum writes across regions'), grading('above', 'quorum writes across regions'), grading('at', 'I assume 10k redirects')], text);
+  assert.equal(fabricated.dimensions[0].rating, 'insufficient', 'Two unverifiable gradings outvote one verified grading.');
+  const even = verifyJudgedSamples(rubric, 'Senior', [grading('above', 'I assume 10k redirects'), grading('at', 'I assume 10k redirects')], text);
+  assert.equal(even.dimensions[0].rating, 'at', 'With two gradings the lower one counts.');
 });
