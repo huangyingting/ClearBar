@@ -266,3 +266,65 @@ redaction filter failed and the bootstrap password appeared in the operator
 session's tool output. It was not committed or logged by the application.
 The owner should change the password in Account and then delete
 `/etc/interview-studio/bootstrap-admin.credentials` (step 4 above).
+
+## Release 9c95da1 (2026-12-19)
+
+Promoted `9c95da120f99998d09d6b83a5d75f9056e2fd17b`, the core-loop pass in
+[#70](https://github.com/huangyingting/HelloInterview/issues/70):
+- whole-interview grading and an AI interviewer;
+- settlement of unresolved AI outcomes;
+- readiness that counts only hard-to-fake evidence;
+- an examiner evaluated on whole interviews, adversarial answers and repeat
+  runs;
+- a full-length exam with a hard time limit;
+- usage policy `sandbox-ai-usage-v2`.
+
+Managed AI moved to `gpt-6-luna` on `icsuaoaieus2`
+([71](71-owner-approvals.md#amendment-of-2026-12-18-the-core-interview-loop)).
+
+The VM had been deallocated since 2026-12-17. It was started at the owner's
+request, and all three services came back healthy on `552d33a` before the
+cutover.
+
+| Evidence | Value |
+| --- | --- |
+| Successful Application CI run | `50418356753` |
+| CI artifact | `17280299300`, SHA-256 `05cdecaf576b2e217908b2b89595fe3ac59956e1869c1c545139d40663c4dd6d` (verified locally and on the guest; the transfer release and tag were deleted) |
+| Runtime image ID | `sha256:2ccc66f54f173407b22b8cc943fc5b4114d11207a041e6131464548a462e2d47` |
+| Application migrations | 44 (unchanged) |
+| Rollback snapshot | `/var/backups/interview-studio/pre-9c95da1` |
+
+Identity: the `interview-studio-ai` app registration in tenant `cda45820-…`
+(application ID `4c56f0df-9854-4118-ac56-e462ac719890`) holds only Cognitive
+Services OpenAI User on `icsuaoaieus2`. Only the public part of the existing
+VM certificate was registered on it (SHA-256 fingerprint `3B:D0:57:52:…:64:D9:BE`,
+expiring 2027-11-27); the private key stayed root-only on the guest. Before the
+cutover, a one-shot container from the new image obtained a token with that
+certificate and completed a JSON-mode chat request to `gpt-6-luna-2026-09-22`
+(HTTP 200, 2.3 s).
+
+The cutover rewrote the managed AI settings in `service.env` to the new
+endpoint, deployment, revision, prices, tenant, client and notice. It then
+restarted all three units and re-ran the private-beta backfill, which was
+idempotent: 1 of 1 accounts.
+
+Observed after the cutover:
+- Preflight reports `ai: true`, `community: managed`, `peerPractice: true`
+  and 44 migrations.
+- All three containers are healthy on `9c95da1`, with no error lines in the
+  first minutes.
+- `/api/ready`, `/`, `/evaluation`, `/premium/mock`, `/privacy` and
+  `/interview-reports` return 200.
+- Anonymous bootstrap reports model `gpt-6-luna`, consent
+  `sandbox-ai-usage-v2`, 200 monthly units and the updated notice.
+- The ledger now retains usage policies v1 and v2 and input policies v2 and
+  v3. There were no reservations, so no window kept v1 limits.
+
+No signed-in interview was run against production, so the owner's account
+has no test data. The first real interview exercises the interviewer and the
+examiner end to end.
+
+Rollback to `552d33a` is image-only (same schema): restore `release.env` and
+`service.env` from the snapshot, then restart the three units. Sessions
+created by this release carry fields the older strict state schema rejects,
+so roll forward instead once members have used it.
