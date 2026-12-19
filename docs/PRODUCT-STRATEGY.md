@@ -1,7 +1,7 @@
 # Product strategy: what a general LLM cannot replace
 
 Researched 2026-11-26. This document answers the question that decides
-whether anyone uses Interview Studio: *candidates can already learn and
+whether anyone uses ClearBar: *candidates can already learn and
 rehearse with ChatGPT, Claude or Gemini, so why open this application?*
 
 ## Honest starting point
@@ -20,13 +20,13 @@ on their home ground. More lessons have low marginal value.
 
 ## Research findings
 
-1. **The incumbent bar has moved to high-fidelity AI mocks.** Hello Interview
+1. **The incumbent bar has moved to high-fidelity AI mocks.** The leading incumbent
    runs a 35-minute voice + whiteboard AI system-design interview that ends in
    a hire/no-hire call for a target level, rates four dimensions, quotes the
    candidate in a synced replay, and claims calibration against 10,000+
-   human-led mocks ([Hello Interview Live](https://www.hellointerview.com/live)).
+   human-led mocks ([the incumbent's live mocks](https://www.hellointerview.com/live)).
    It covers system design only.
-2. **Human mocks are retreating.** Hello Interview ended human mocks and
+2. **Human mocks are retreating.** The leading incumbent ended human mocks and
    mentorship on 2026-05-31 because 1:1 work does not scale
    ([sunset notice](https://www.hellointerview.com/mock-sunset)). Pramp's peer
    sessions moved to Aced (formerly Exponent); Google Interview Warmup is gone
@@ -67,7 +67,7 @@ on their home ground. More lessons have low marginal value.
 
 ## Positioning
 
-> **A general LLM is your tutor. Interview Studio is your exam room, your
+> **A general LLM is your tutor. ClearBar is your exam room, your
 > examiner and your record.** Learn anywhere; find out here whether you would
 > pass, and what exactly would fail you.
 
@@ -105,7 +105,7 @@ The studio's documentation is deliberately honest; this strategy keeps that.
   linked from failing evidence, which is where it has value.
 - A general AI chat tutor. That fights general models head-on.
 
-Tracked in epic [#68](https://github.com/huangyingting/HelloInterview/issues/68).
+Tracked in epic [#68](https://github.com/huangyingting/ClearBar/issues/68).
 
 ### Phase 1: exam room and examiner (works without external AI)
 
@@ -145,7 +145,7 @@ I'm fine" and "I can't practice the pressure", Phase 1 is right.
 
 Every roadmap item is implemented; see
 [PREMIUM-WORKFLOWS.md](PREMIUM-WORKFLOWS.md) for behavior and boundaries. The
-2026-12-18 core-loop pass ([#70](https://github.com/huangyingting/HelloInterview/issues/70))
+2026-12-18 core-loop pass ([#70](https://github.com/huangyingting/ClearBar/issues/70))
 hardened the part of the product that has to be best:
 
 - **Examiner.** Level-anchored rubrics, a local evidence check, and an AI

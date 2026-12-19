@@ -65,7 +65,7 @@ export async function completeSocialLink(settings: AuthSettings, account: Accoun
       SELECT id,user_id FROM managed_identities WHERE issuer=? AND subject=? FOR UPDATE
     `).get(proof.issuer, proof.subject);
     if (existing && existing.user_id !== action.data.user_id) {
-      throw new HttpError(409, 'This sign-in method already belongs to another Studio account. No accounts were merged.');
+      throw new HttpError(409, 'This sign-in method already belongs to another ClearBar account. No accounts were merged.');
     }
     const identityId = existing ? String(existing.id) : randomUUID();
     if (!existing) {

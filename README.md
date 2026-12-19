@@ -1,12 +1,12 @@
-# Interview Studio
+# ClearBar
 
-An original interview-preparation application inspired by the observable
-workflows of Hello Interview. Built with Next.js, React, Auth.js, Prisma and
-PostgreSQL.
+An original interview-preparation application: learn the material, rehearse
+under real interview conditions, and get an honest record of whether you clear
+your level's bar. Built with Next.js, React, Auth.js, Prisma and PostgreSQL.
 
-**This is not Hello Interview, is not affiliated with it, and does not reproduce
-its proprietary lessons, videos, branding, interview reports, or production
-services. Full feature and content parity has not been achieved.**
+ClearBar is independent. It is not affiliated with any other interview-prep
+service and does not reproduce anyone's proprietary lessons, videos, branding
+or interview reports.
 
 See [the reference analysis and feature comparison](docs/REFERENCE-ANALYSIS.md)
 for inspected workflows, technical evidence, implementation coverage, and gaps.

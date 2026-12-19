@@ -1,6 +1,6 @@
 [Unit]
-Description=Interview Studio managed AI worker
-Documentation=https://github.com/huangyingting/HelloInterview/blob/main/docs/production/66-managed-ai-native-worker.md
+Description=ClearBar managed AI worker
+Documentation=https://github.com/huangyingting/ClearBar/blob/main/docs/production/66-managed-ai-native-worker.md
 Requires=docker.service postgresql.service
 After=docker.service postgresql.service network-online.target
 Wants=network-online.target

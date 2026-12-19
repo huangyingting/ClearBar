@@ -5,7 +5,7 @@ conformance, screen-reader/IME approval, image-content analysis, alternate-
 engine/physical-device certification or launch approval.**
 
 This checkpoint implements
-[#42](https://github.com/huangyingting/HelloInterview/issues/42). It establishes
+[#42](https://github.com/huangyingting/ClearBar/issues/42). It establishes
 one computational contrast policy for representative public and authenticated
 flows in both supported themes, then corrects shared tokens rather than adding
 screen-specific exceptions.

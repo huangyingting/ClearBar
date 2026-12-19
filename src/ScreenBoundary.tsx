@@ -30,7 +30,7 @@ export function ScreenReady({ children, focusKey, onReady }: ScreenFocusProps & 
 
 export function ScreenLoading() {
   return <section className="empty" role="status" aria-label="Loading screen" aria-live="polite" aria-busy="true">
-    <h1>Loading this screen...</h1><p>Your Studio stays open while this screen loads.</p>
+    <h1>Loading this screen...</h1><p>Your ClearBar stays open while this screen loads.</p>
   </section>;
 }
 
@@ -41,7 +41,7 @@ export class ScreenBoundary extends Component<ScreenBoundaryProps, ScreenBoundar
   }
   static getDerivedStateFromError() { return { failed: true }; }
   componentDidCatch(error: Error) {
-    console.error('Studio screen failed to load or render.', { error: error.name });
+    console.error('ClearBar screen failed to load or render.', { error: error.name });
   }
   render() {
     if (!this.state.failed) return this.props.children;
@@ -50,7 +50,7 @@ export class ScreenBoundary extends Component<ScreenBoundaryProps, ScreenBoundar
       <p role="alert">A loading or display error stopped this screen. No action was retried and the page was not automatically reloaded.</p>
       <button className="button" onClick={() => window.location.reload()}>Reload page</button>
       <p className="fine-print">Reloading may discard unsaved changes on this page.</p>
-      <Link className="text-link" to="/">Back to the Studio</Link>
+      <Link className="text-link" to="/">Back to the ClearBar</Link>
     </section></ScreenReady>;
   }
 }

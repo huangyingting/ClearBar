@@ -85,7 +85,7 @@ sender and its private API key:
 ```text
 ACCOUNT_MAIL_WORKFLOW_ENABLED=true
 RESEND_API_KEY=<private provider credential>
-ACCOUNT_MAIL_FROM=Interview Studio <verified-sender@example.com>
+ACCOUNT_MAIL_FROM=ClearBar <verified-sender@example.com>
 ```
 
 Run `npm run account-mail:worker`, or enable the separately installed

@@ -6,7 +6,7 @@ import { administratorExists, claimSetupLink, mintSetupLink } from '../server/ac
 import { openIdentityFixture } from './fixtures/identity';
 
 const tokenOf = (url: string) => url.slice(url.indexOf('#') + 1);
-const owner = { email: 'owner@example.test', name: 'Studio Owner', password: 'a long owner passphrase' };
+const owner = { email: 'owner@example.test', name: 'ClearBar Owner', password: 'a long owner passphrase' };
 
 test('a fresh install is claimed only with the operator one-time link, once, and never after an administrator exists', async t => {
   const f = await openIdentityFixture();

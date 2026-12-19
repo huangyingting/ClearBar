@@ -1,6 +1,6 @@
 [Unit]
-Description=Interview Studio no-side-effect service preflight
-Documentation=https://github.com/huangyingting/HelloInterview/blob/main/docs/production/62-service-launch-preflight.md
+Description=ClearBar no-side-effect service preflight
+Documentation=https://github.com/huangyingting/ClearBar/blob/main/docs/production/62-service-launch-preflight.md
 Requires=docker.service postgresql.service
 After=docker.service postgresql.service
 ConditionPathExists=/etc/interview-studio/release.env

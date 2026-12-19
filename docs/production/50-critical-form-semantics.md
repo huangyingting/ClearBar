@@ -5,7 +5,7 @@ conformance, assistive-technology/IME certification, hosted-provider form
 approval or launch approval.**
 
 This checkpoint implements
-[#43](https://github.com/huangyingting/HelloInterview/issues/43). It establishes
+[#43](https://github.com/huangyingting/ClearBar/issues/43). It establishes
 one testable contract for names, instructions, native validation, request
 suppression and announced outcomes on representative local authentication,
 account and support forms.

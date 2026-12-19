@@ -5,7 +5,7 @@ screen-reader/IME approval, contrast approval, real-device certification or
 launch approval.**
 
 This checkpoint implements
-[#41](https://github.com/huangyingting/HelloInterview/issues/41). It adds one
+[#41](https://github.com/huangyingting/ClearBar/issues/41). It adds one
 coarse-pointer target policy across public authentication and the authenticated
 application while preserving the existing compact fine-pointer layout.
 

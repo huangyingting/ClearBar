@@ -304,7 +304,7 @@ export class PrivacyExports {
       notices:{
         legacyQuiz:'Unversioned legacy quiz answers and scores are preserved in preparation state; original question versions were not recorded.',
         billing:'Billing records are sandbox customer-visible history, not proof of live payment.',
-        scope:'This artifact contains Studio-owned records. It does not claim processor deletion, an approved retention schedule, external delivery or account erasure.',
+        scope:'This artifact contains ClearBar-owned records. It does not claim processor deletion, an approved retention schedule, external delivery or account erasure.',
       },
     };
     return JSON.stringify(artifact);

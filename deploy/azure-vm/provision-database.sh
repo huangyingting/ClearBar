@@ -12,15 +12,15 @@ runtime_env="$config_dir/runtime.env"
 migrate_pgpass="$config_dir/migrate.pgpass"
 runtime_pgpass="$config_dir/runtime.pgpass"
 if [ -e "$migrate_env" ] || [ -e "$runtime_env" ] || [ -e "$migrate_pgpass" ] || [ -e "$runtime_pgpass" ]; then
-  echo "Interview Studio database environment files already exist; refusing to rotate authority implicitly." >&2
+  echo "ClearBar database environment files already exist; refusing to rotate authority implicitly." >&2
   exit 1
 fi
 if sudo -u postgres psql --no-psqlrc -Atqc "SELECT 1 FROM pg_roles WHERE rolname IN ('interview_studio_migrator','interview_studio_runtime') LIMIT 1" | grep -q 1; then
-  echo "Interview Studio database roles already exist; inspect them before any explicit recovery." >&2
+  echo "ClearBar database roles already exist; inspect them before any explicit recovery." >&2
   exit 1
 fi
 if sudo -u postgres psql --no-psqlrc -Atqc "SELECT 1 FROM pg_database WHERE datname='interview_studio'" | grep -q 1; then
-  echo "The Interview Studio database already exists; inspect it before any explicit recovery." >&2
+  echo "The ClearBar database already exists; inspect it before any explicit recovery." >&2
   exit 1
 fi
 

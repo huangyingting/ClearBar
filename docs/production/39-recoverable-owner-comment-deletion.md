@@ -6,8 +6,8 @@ privacy-erasure, moderation, managed-writing or public-launch approval.**
 This checkpoint gives a local comment author an explicit destructive lifecycle
 without collapsing an existing reply tree or turning an uncertain network
 response into a second operation. It is tracked by
-[#32](https://github.com/huangyingting/HelloInterview/issues/32) under W11
-[#12](https://github.com/huangyingting/HelloInterview/issues/12).
+[#32](https://github.com/huangyingting/ClearBar/issues/32) under W11
+[#12](https://github.com/huangyingting/ClearBar/issues/12).
 
 ## Delivered boundary
 

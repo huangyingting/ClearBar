@@ -57,7 +57,7 @@ reason evidence or native job metadata.
 AI-collaboration project prompt, an in-session assistant mode in
 `managed-ai-tutor-v2`, and a 4,000-token output bound.
 
-`v3` replaced `v2` on 2026-12-18 ([#71](https://github.com/huangyingting/HelloInterview/issues/71)).
+`v3` replaced `v2` on 2026-12-18 ([#71](https://github.com/huangyingting/ClearBar/issues/71)).
 A mock interview now makes two kinds of request under the `mock` kind, chosen
 by the saved session's state and recorded as `data.phase`:
 

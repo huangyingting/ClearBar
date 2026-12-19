@@ -38,7 +38,7 @@ test('popular-course follow-ups have complete free resources and pinned visible 
     assert.equal(steps.filter(step => step.type === 'practice').length, 2);
     assert.ok(!course.premium);
     assert.equal(course.track, 'ml-system-design');
-    assert.match(course.description, /independent Studio material, not upstream certification/);
+    assert.match(course.description, /independent ClearBar material, not upstream certification/);
     assert.ok(course.sourceIds && course.sourceIds.length >= 3);
     for (const source of course.sourceIds) assert.ok(Object.hasOwn(contentSources, source));
     assert.deepEqual(publicCourses.find(course => course.id === id)!.sourceIds, course.sourceIds);

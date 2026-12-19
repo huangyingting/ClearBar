@@ -59,7 +59,7 @@ export async function createDirectDatabaseSession(params: {
       !account ||
       !['active', 'pending-verification', 'deletion-pending'].includes(account.status)
     ) {
-      throw new Error('This Studio account is not available for authentication.');
+      throw new Error('This ClearBar account is not available for authentication.');
     }
     const identities = await tx.$queryRaw<Array<{ id: string }>>`
       SELECT id FROM managed_identities

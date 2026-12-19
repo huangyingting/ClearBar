@@ -5,8 +5,8 @@ an approved abuse/appeal policy, a response SLA, staffed moderation, automated
 decision-making, managed community writing or public-launch approval.**
 
 This checkpoint implements
-[#37](https://github.com/huangyingting/HelloInterview/issues/37) under W11
-[#12](https://github.com/huangyingting/HelloInterview/issues/12). It gives the
+[#37](https://github.com/huangyingting/ClearBar/issues/37) under W11
+[#12](https://github.com/huangyingting/ClearBar/issues/12). It gives the
 subject of one current community restriction a private, exact-revision review
 path. It does not expose the source report, account identifier, restricting
 moderator or internal evidence.

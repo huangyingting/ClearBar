@@ -17,7 +17,7 @@ const serviceEnvironment = {
   AUTH_FACEBOOK_CLIENT_SECRET: 'facebook-secret',
   AUTH_INVITED_EMAILS: 'owner@example.invalid',
   AUTH_MFA_ENCRYPTION_KEY: Buffer.alloc(32, 5).toString('base64url'),
-  PRIVACY_CONTROLLER_NAME: 'Interview Studio Operator',
+  PRIVACY_CONTROLLER_NAME: 'ClearBar Operator',
   PRIVACY_CONTACT_URL: 'https://interview.genisisiq.com/privacy',
   PARTICIPANT_MINIMUM_AGE: '18',
   PRIVACY_RETENTION_NOTICE: 'Private-beta records use the reviewed bounded retention policy.',
@@ -53,7 +53,7 @@ test('Azure VM ingress uses the exact canonical host, loopback upstream and expl
   assert.match(caddy, /^\s+reverse_proxy 127\.0\.0\.1:10006$/m);
   assert.equal(caddy.match(/^\s+Strict-Transport-Security "max-age=86400"$/gm)?.length, 2);
   assert.equal(caddy.match(/^\s+-Server$/gm)?.length, 2);
-  assert.match(caddy, /^\s+respond "Interview Studio private beta is not available\." 503$/m);
+  assert.match(caddy, /^\s+respond "ClearBar private beta is not available\." 503$/m);
   assert.doesNotMatch(caddy, /0\.0\.0\.0|localhost|http:\/\//);
 });
 

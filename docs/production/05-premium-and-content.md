@@ -16,7 +16,7 @@ token/pricing guarantee or dispatch authority.
 
 ## Product promise and success criteria
 
-Interview Studio helps candidates turn learning into deliberate practice,
+ClearBar helps candidates turn learning into deliberate practice,
 useful feedback and a repeatable plan. It should sell depth, continuity and
 feedback quality, not a paywall alone.
 

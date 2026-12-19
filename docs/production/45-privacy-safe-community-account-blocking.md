@@ -6,8 +6,8 @@ notification, determined-abuse prevention guarantee, staffed operation, managed
 community writing or public-launch approval.**
 
 This checkpoint implements
-[#38](https://github.com/huangyingting/HelloInterview/issues/38) under W11
-[#12](https://github.com/huangyingting/HelloInterview/issues/12). It gives an
+[#38](https://github.com/huangyingting/ClearBar/issues/38) under W11
+[#12](https://github.com/huangyingting/ClearBar/issues/12). It gives an
 authenticated member a private, reversible relationship-wide community safety
 control without accepting or returning another member's account identifier.
 

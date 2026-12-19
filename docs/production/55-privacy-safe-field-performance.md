@@ -4,7 +4,7 @@
 evidence, a performance SLO or launch approval.**
 
 This checkpoint implements
-[#48](https://github.com/huangyingting/HelloInterview/issues/48). It adds a
+[#48](https://github.com/huangyingting/ClearBar/issues/48). It adds a
 default-off path for observing Core Web Vitals without sending raw addresses,
 queries, opaque resource identifiers, account/session identifiers, answers,
 code or arbitrary browser text.

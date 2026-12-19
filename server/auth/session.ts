@@ -37,7 +37,7 @@ function studioUser(row: Record<string, unknown>): User | null {
 export function authUserFromManagedSession(session: ManagedAuthSession): User {
   return {
     id: session.userId,
-    name: session.user.name ?? 'Studio participant',
+    name: session.user.name ?? 'ClearBar participant',
     email: session.user.email,
     demo: false,
     identity: {

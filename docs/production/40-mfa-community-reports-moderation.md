@@ -6,8 +6,8 @@ enforcement, external notification, staffed moderation, approved retention,
 managed-writing or public-launch approval.**
 
 This checkpoint implements
-[#33](https://github.com/huangyingting/HelloInterview/issues/33) under W11
-[#12](https://github.com/huangyingting/HelloInterview/issues/12). It gives
+[#33](https://github.com/huangyingting/ClearBar/issues/33) under W11
+[#12](https://github.com/huangyingting/ClearBar/issues/12). It gives
 authenticated members a durable report receipt and gives explicitly authorized
 staff a bounded in-app queue with reviewed hide/restore decisions. It does not
 turn on managed community contribution writes.

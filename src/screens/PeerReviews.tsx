@@ -22,7 +22,7 @@ function ReviewForm({ assignment, onDone }: { assignment: PeerReviewAssignment; 
   return <article className="panel peer-assignment" aria-label={`Review ${title(assignment.problemId)}`}>
     <span className="eyebrow">{assignment.level.toUpperCase()} BAR · {rubric.title.toUpperCase()} · DUE {new Date(assignment.expiresAt).toLocaleString()}</span>
     <h2>{title(assignment.problemId)}</h2>
-    <p className="fine-print">Rate what the candidate showed against the {assignment.level} expectation. Paste quotes copied word for word from the answers; a rating without a quote must be "No evidence". You will see how the studio's examiner rated it after you submit.</p>
+    <p className="fine-print">Rate what the candidate showed against the {assignment.level} expectation. Paste quotes copied word for word from the answers; a rating without a quote must be "No evidence". You will see how ClearBar's examiner rated it after you submit.</p>
     <ol className="peer-transcript">{assignment.transcript.map((turn, index) => <li key={index}><strong>{turn.question}</strong><p className="post-body">{turn.answer}</p>{turn.board && <p className="mock-board-summary">{whiteboardText(turn.board)}</p>}</li>)}</ol>
     <form onSubmit={event => { event.preventDefault(); void act(async () => {
       onDone(await request(`/api/peer-reviews/${assignment.id}/review`, {
@@ -52,7 +52,7 @@ export function PeerReviewsPage() {
   if (!current) return <ContentStatus {...resource} />;
   return <>
     <PageHeading eyebrow="A HUMAN EXAMINER" title="Review a peer’s interview." description="Read another member’s anonymous mock interview and rate it on the same rubric. Real judgement, in both directions." action={<Badge>{current.reviewed} reviews written</Badge>} />
-    {!data.capabilities.peerPractice && <div className="local-notice">Peer review is not enabled in this studio yet. Reviews you already received stay readable.</div>}
+    {!data.capabilities.peerPractice && <div className="local-notice">Peer review is not enabled here yet. Reviews you already received stay readable.</div>}
     {comparison && <section className="panel peer-comparison" aria-labelledby="peer-comparison">
       <h2 id="peer-comparison">How the examiner rated the same interview</h2>
       <ul>{comparison.review.dimensions.map(d => { const judged = comparison.judge.dimensions.find(item => item.id === d.id); const rubric = rubricById(comparison.judge.rubric); return <li key={d.id}><strong>{rubric?.dimensions.find(item => item.id === d.id)?.title}</strong> You: <RatingBadge rating={d.rating} /> Examiner{comparison.judge.judge === 'ai' ? ' (AI)' : ' (local check)'}: {judged ? <RatingBadge rating={judged.rating} /> : '—'}</li>; })}</ul>

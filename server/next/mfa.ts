@@ -90,8 +90,8 @@ export async function beginTotpEnrollment(request: Request) {
     await audit(session.userId, 'mfa-enrollment-started');
   });
   const label = session.user.email || session.userId;
-  const uri = `otpauth://totp/${encodeURIComponent(`Interview Studio:${label}`)}?secret=${secret}` +
-    `&issuer=${encodeURIComponent('Interview Studio')}&algorithm=SHA1&digits=6&period=30`;
+  const uri = `otpauth://totp/${encodeURIComponent(`ClearBar:${label}`)}?secret=${secret}` +
+    `&issuer=${encodeURIComponent('ClearBar')}&algorithm=SHA1&digits=6&period=30`;
   return { secret, uri, expiresAt };
 }
 

@@ -2,8 +2,8 @@
 
 ## Scope and result
 
-Playwright inspected public and authenticated Hello Interview workflows using
-the supplied cached cookie export. The result is **Interview Studio**, an
+Playwright inspected public and authenticated workflows of the reference product (a commercial interview-prep site) using
+the supplied cached cookie export. The result is **ClearBar**, an
 independent, original application implementing comparable core user journeys.
 
 **Full parity is not established.** Some reference functionality was locked by
@@ -175,7 +175,7 @@ Status definitions:
   is missing or unverified.
 - **Unavailable:** no equivalent connected implementation.
 
-| Reference surface | Interview Studio route / workflow | Status and explicit differences |
+| Reference surface | ClearBar route / workflow | Status and explicit differences |
 | --- | --- | --- |
 | Public homepage | `/` | Implemented; original name, copy, assets, and design |
 | Authenticated dashboard | `/dashboard` | Implemented; targets, progress, streak, recognition, enrolled course continuation |
@@ -275,4 +275,4 @@ support, and development-tool integrations. Inspection alone cannot supply those
 services, recover private algorithms, or establish internal technology choices.
 
 The application is a working local foundation with documented gaps, **not a
-completed feature-for-feature replacement for Hello Interview**.
+completed feature-for-feature replacement for the reference product**.

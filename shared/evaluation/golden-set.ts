@@ -2,7 +2,7 @@ import type { BarRating, Level } from '../types';
 
 /**
  * Seed golden set for judge validation. Answers and labels were written by the
- * studio maintainers against the published rubrics; they are NOT independent
+ * ClearBar maintainers against the published rubrics; they are NOT independent
  * human labels and must never be presented as validation evidence on their
  * own. Consented peer reviews add independent labels over time.
  */

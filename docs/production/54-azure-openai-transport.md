@@ -6,7 +6,7 @@ dispatch now exists in [66](66-managed-ai-native-worker.md), while participant
 admission remains disabled.**
 
 This checkpoint tracks
-[#47](https://github.com/huangyingting/HelloInterview/issues/47). The user
+[#47](https://github.com/huangyingting/ClearBar/issues/47). The user
 authorized Azure OpenAI configuration from the adjacent local project. Secrets
 remain external to this repository and must never be copied into source,
 documentation, artifacts, logs or issue comments.

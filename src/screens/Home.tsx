@@ -40,7 +40,7 @@ export function Dashboard() {
       <div><span className="eyebrow">{interview.label}</span><h2>{interview.title}</h2><p>{interview.description}</p><Link className="button" to={interview.to}>{interview.action} <ArrowRight size={18}/></Link></div>
       <div className="focus-glyph" aria-hidden="true"><span>→</span><small>ONE STEP FORWARD</small></div>
     </section> : <section className="focus-panel focus-onboarding" aria-label="Your next step">
-      <div><span className="eyebrow">START WITH YOUR INTERVIEW</span><h2>When is your next interview?</h2><p>Tell us the company and level. Every mock interview is then measured against that bar, and the studio tells you what to practise next.</p>
+      <div><span className="eyebrow">START WITH YOUR INTERVIEW</span><h2>When is your next interview?</h2><p>Tell us the company and level. Every mock interview is then measured against that bar, and ClearBar tells you what to practise next.</p>
         <form className="target-form compact" onSubmit={saveTarget}>
           <label>Company<input list="companies" required minLength={2} maxLength={80} placeholder="Meta, Google, …" value={company} onChange={event => setCompany(event.target.value)}/></label>
           <label>Level<Select aria-label="Level" value={level} onValueChange={selectedValue => setLevel(selectedValue)} options={levels.map(item => ({ value: item, label: item }))}/></label>

@@ -109,7 +109,7 @@ test('public admission remains honest and usable in forced colors', async ({ pag
   await page.setViewportSize({ width: 320, height: 900 });
   await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
   await page.goto('/login');
-  await expect(page.getByRole('heading', { name: 'Welcome to the Studio.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Welcome to the ClearBar.' })).toBeVisible();
   await expect(page.getByText('New here? Use the invitation link', { exact: false })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Continue with Google' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Create an account', exact: true })).toHaveCount(0);

@@ -419,7 +419,7 @@ export async function createMock(request: Request, input: unknown) {
   const value = checked(mockSchema, input, 'Choose a known problem, company, level, examiner and three, five or eight interview turns.');
   const problem = problems.find(candidate => candidate.id === value.problemId);
   if (!problem) throw new HttpError(404, 'Practice problem not found.');
-  if (value.grader === 'ai' && !nextAiCapability()) throw new HttpError(400, 'The AI examiner is not available in this studio; choose the local evidence check.');
+  if (value.grader === 'ai' && !nextAiCapability()) throw new HttpError(400, 'The AI examiner is not available here; choose the local evidence check.');
   const session: MockSession = {
     id: randomUUID(),
     problemId: problem.id,
@@ -808,7 +808,7 @@ export async function saveProject(request: Request, id: string, input: unknown) 
 
 const assistantSchema = z.strictObject({ text: z.string().trim().min(5).max(1500) });
 const maximumAssistantRequests = 12;
-const localAssistantReply = 'No AI assistant is configured in this studio. Your request is still recorded and assessed: how you decompose the task, the context and constraints you give, and how you verify the result. Work this step yourself, then note how you checked it.';
+const localAssistantReply = 'No AI assistant is configured here. Your request is still recorded and assessed: how you decompose the task, the context and constraints you give, and how you verify the result. Work this step yourself, then note how you checked it.';
 
 /** The task, current files and recent conversation as the in-session assistant sees them, bounded and captured at request time. */
 function assistantContext(project: ProjectWorkspace) {

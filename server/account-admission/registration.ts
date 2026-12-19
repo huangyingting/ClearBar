@@ -21,7 +21,7 @@ function sanitizeName(value: unknown, fallbackEmail: string): string {
     if (trimmed.length >= 2) return trimmed;
   }
   const localPart = fallbackEmail.split('@')[0]?.trim().slice(0, 60) ?? '';
-  return localPart.length >= 2 ? localPart : 'Studio participant';
+  return localPart.length >= 2 ? localPart : 'ClearBar participant';
 }
 
 function sanitizeOptionalName(value: unknown): string | null {

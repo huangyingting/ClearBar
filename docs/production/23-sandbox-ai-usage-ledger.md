@@ -219,7 +219,7 @@ request and satisfies none of those remaining dispatch/operating approvals.
 
 ## Policy succession (2026-12-18)
 
-`sandbox-ai-usage-v2` succeeded `v1` ([#76](https://github.com/huangyingting/HelloInterview/issues/76)).
+`sandbox-ai-usage-v2` succeeded `v1` ([#76](https://github.com/huangyingting/ClearBar/issues/76)).
 The ledger never replaces a policy's limits or resets a balance, so succession
 works by record:
 

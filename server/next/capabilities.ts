@@ -29,6 +29,6 @@ export function peerPracticeEnabled(env: Readonly<Record<string, string | undefi
 
 export function assertPeerPractice() {
   if (!peerPracticeEnabled()) {
-    throw new HttpError(403, 'Peer practice is not enabled in this studio yet. Your saved interviews are unchanged.');
+    throw new HttpError(403, 'Peer practice is not enabled here yet. Your saved interviews are unchanged.');
   }
 }

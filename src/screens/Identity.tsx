@@ -35,7 +35,7 @@ export function ManagedAuthPage() {
   const signIn = (provider: 'google') => `/api/auth/signin/${provider}?callbackUrl=${encodeURIComponent('/dashboard')}`;
 
   return <section className="auth-card">
-    <ShieldCheck size={28}/><h1>{data.user ? 'Your account security.' : 'Welcome to the Studio.'}</h1>
+    <ShieldCheck size={28}/><h1>{data.user ? 'Your account security.' : 'Welcome to the ClearBar.'}</h1>
     {error && <p role="alert">{error}</p>}
     {data.user && !confirming ? <>
       <p>{data.user.identity?.status === 'active' ? `Signed in as ${data.user.name}.` : data.user.identity?.status === 'pending-verification' ? 'Add or verify a contact email before saving preparation or using member features.' : 'Account access is restricted. Open Account for support and sign-out options.'}</p>
@@ -122,7 +122,7 @@ export function InviteClaimPage({ token }: { token: string }) {
 
   return <section className="auth-card">
     <MailCheck size={28}/>
-    <h1>Claim your Studio invitation.</h1>
+    <h1>Claim your ClearBar invitation.</h1>
     {loadingPreview && <p role="status">Verifying invitation token…</p>}
     {formError && <p role="alert">{formError}</p>}
     {!loadingPreview && preview && preview.status !== 'pending' && <>
@@ -158,7 +158,7 @@ export function InviteClaimPage({ token }: { token: string }) {
               password,
             });
             await refresh();
-            notify('Invitation claimed. Welcome to Interview Studio.');
+            notify('Invitation claimed. Welcome to ClearBar.');
             navigate('/dashboard');
           } catch (cause) {
             setFormError(cause instanceof Error ? cause.message : 'Could not claim invitation.');
@@ -212,7 +212,7 @@ export function SetupPage() {
   }, []);
   return <section className="auth-card">
     <ShieldCheck size={28}/>
-    <h1>Set up this Studio.</h1>
+    <h1>Set up this ClearBar.</h1>
     {required === null && !formError && <p role="status">Checking this installation…</p>}
     {formError && <p role="alert">{formError}</p>}
     {required === false && <>
@@ -239,7 +239,7 @@ export function SetupPage() {
         }
       });
     }}>
-      <p className="fine-print">You become this Studio's administrator. Choose your own password; it is never shown to the server operator.</p>
+      <p className="fine-print">You become this ClearBar's administrator. Choose your own password; it is never shown to the server operator.</p>
       <label>Email address
         <input required type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)}/>
       </label>
@@ -277,14 +277,14 @@ export function RegisterPage() {
     return <section className="auth-card">
       <ShieldCheck size={28}/>
       <h1>Invitation required.</h1>
-      <p>Interview Studio is currently in invitation-only mode. Open the invitation link sent by an administrator to create your account.</p>
+      <p>ClearBar is currently in invitation-only mode. Open the invitation link sent by an administrator to create your account.</p>
       <Link className="button secondary" to="/login">Back to sign in</Link>
     </section>;
   }
 
   return <section className="auth-card">
     <ShieldCheck size={28}/>
-    <h1>Create your Studio account.</h1>
+    <h1>Create your ClearBar account.</h1>
     {formError && <p role="alert">{formError}</p>}
     {submittedMessage ? <>
       <p role="status">{submittedMessage}</p>
@@ -361,7 +361,7 @@ export function VerifyEmailPage({ token }: { token: string }) {
     <h1>Email verification</h1>
     <p role={status === 'error' ? 'alert' : 'status'}>{message}</p>
     {status === 'verified' ? (
-      <button className="button" onClick={() => navigate('/dashboard')}>Continue to Studio</button>
+      <button className="button" onClick={() => navigate('/dashboard')}>Continue to ClearBar</button>
     ) : (
       <Link className="button secondary" to="/login">Go to sign in</Link>
     )}
@@ -394,7 +394,7 @@ export function ForgotPasswordPage() {
         }
       });
     }}>
-      <p>Enter the email address for your Studio account. If a password reset is available, we will queue a reset link.</p>
+      <p>Enter the email address for your ClearBar account. If a password reset is available, we will queue a reset link.</p>
       <label>Email address
         <input required type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)}/>
       </label>
@@ -526,7 +526,7 @@ export function ManagedAccountPage() {
   if(status==='deletion-pending'){
     const current=deletion?.deletion;
     return <>
-      <PageHeading eyebrow="YOUR ACCOUNT" title="Account deletion is pending." description="Product access and other Studio sessions are disabled while this request is open."/>
+      <PageHeading eyebrow="YOUR ACCOUNT" title="Account deletion is pending." description="Product access and other ClearBar sessions are disabled while this request is open."/>
       <section className="panel">
         <h2>{current?.status==='blocked'?'Deletion needs reviewed external work':'Seven-day cooling-off period'}</h2>
         {!current&&<p role="status">Loading deletion status...</p>}
@@ -536,7 +536,7 @@ export function ManagedAccountPage() {
           {current.status==='processing'&&<p>The durable coordinator is evaluating the request. It cannot claim completion while required external authorities are unavailable.</p>}
           {current.status==='incomplete'&&<p role="alert">The deletion coordinator did not publish a reviewed blocked state. Operations must inspect and reconcile the durable request; no erasure completion is claimed.</p>}
           {current.status==='blocked'&&<>
-            <p role="alert">Deletion is incomplete. Studio has not claimed processor erasure, paid billing cancellation, approved retention handling, or deletion-on-restore reconciliation.</p>
+            <p role="alert">Deletion is incomplete. ClearBar has not claimed processor erasure, paid billing cancellation, approved retention handling, or deletion-on-restore reconciliation.</p>
             <ul>{current.blockers.map(blocker=><li key={blocker}>{blocker.replaceAll('-',' ')}</li>)}</ul>
           </>}
           {current.status==='cooling-off'&&!current.fresh&&<>
@@ -558,7 +558,7 @@ export function ManagedAccountPage() {
   }
   if (status !== 'active' && status !== 'pending-verification') return <>
     <PageHeading eyebrow="YOUR ACCOUNT" title="Account access is restricted." description="Product access is unavailable for this account. Email verification does not remove a suspension or deletion request."/>
-    <section className="panel"><p>Contact support for account review. You can sign out of this Studio session from navigation.</p><Link className="button secondary" to="/support">Contact support</Link></section>
+    <section className="panel"><p>Contact support for account review. You can sign out of this ClearBar session from navigation.</p><Link className="button secondary" to="/support">Contact support</Link></section>
   </>;
   const active = data.user.identity?.status === 'active';
   return <>
@@ -570,7 +570,7 @@ export function ManagedAccountPage() {
           <label>Display name<input required minLength={2} maxLength={60} autoComplete="name" value={name} onChange={event => setName(event.target.value)}/></label>
           <button className="button small" disabled={pending}>Save profile</button>
         </form>
-        <h3>Account recovery</h3><p>Use <Link className="text-link" to="/forgot-password">password recovery</Link> for a Studio password. Recover a connected social identity directly with its provider. Signing out here does not sign you out of that provider.</p>
+        <h3>Account recovery</h3><p>Use <Link className="text-link" to="/forgot-password">password recovery</Link> for a ClearBar password. Recover a connected social identity directly with its provider. Signing out here does not sign you out of that provider.</p>
       </section>
       <section className="panel"><h2>Current access</h2><p>Server-verified access: <strong>{data.capabilities.access?.features.some(feature => proCapabilities.includes(feature.key) && feature.reason === 'unavailable') ? 'refresh unavailable' : data.capabilities.access?.state ?? 'unavailable'}</strong>. Content-only grants do not include premium practice, progress, projects or tutor work.</p>
         {data.capabilities.access?.nextChangeAt && <p>Next scheduled access change: {new Date(data.capabilities.access.nextChangeAt).toLocaleString()}.</p>}
@@ -591,7 +591,7 @@ export function ManagedAccountPage() {
           {item.status==='failed'&&<p className="fine-print">The worker did not publish an artifact. Request a new export after operations review.</p>}
         </div>)}
         <h3>Delete account</h3>
-        <p>Deletion immediately disables product access and revokes every other Studio session. A seven-day cooling-off period permits cancellation. After that deadline, completion remains blocked until billing, processor, retention, and backup-restore authorities are genuinely connected and approved.</p>
+        <p>Deletion immediately disables product access and revokes every other ClearBar session. A seven-day cooling-off period permits cancellation. After that deadline, completion remains blocked until billing, processor, retention, and backup-restore authorities are genuinely connected and approved.</p>
         {deletion?.deletion?.status==='cancelled'&&<p className="fine-print">Your previous deletion request was cancelled {deletion.deletion.cancelledAt?new Date(deletion.deletion.cancelledAt).toLocaleString():''}.</p>}
         <label>Type DELETE to request account deletion
           <input value={deleteConfirmation} onChange={event=>setDeleteConfirmation(event.target.value)} autoComplete="off"/>
@@ -661,12 +661,12 @@ export function ManagedAccountPage() {
         {connectedIdentities.map(identity => <div className="panel" key={identity.id}>
           <h3>{labels[identity.provider]} {identity.current && <Badge>Current method</Badge>}</h3><p>{identity.email || 'No contact address shared'} - {identity.verified ? 'Verified' : 'Unverified'}{!identity.available && ' - Unavailable with provider'}</p>
           <button className="button secondary small" disabled={pending || !identity.available} onClick={() => reauthenticate(identity.provider)}>Confirm with {labels[identity.provider]}</button>{' '}
-          <button className="text-button" disabled={pending || !security.fresh || identity.current || !connectedIdentities.some(other => other.id !== identity.id && other.verified && other.available)} onClick={() => act(async () => { await request(`/api/identity/methods/${identity.id}`, undefined, 'DELETE'); await loadSecurity(); notify('Sign-in method removed; its Studio sessions were revoked.'); })}>Remove method</button>
+          <button className="text-button" disabled={pending || !security.fresh || identity.current || !connectedIdentities.some(other => other.id !== identity.id && other.verified && other.available)} onClick={() => act(async () => { await request(`/api/identity/methods/${identity.id}`, undefined, 'DELETE'); await loadSecurity(); notify('Sign-in method removed; its ClearBar sessions were revoked.'); })}>Remove method</button>
         </div>)}
         {unconnectedProviders.length > 0 ? <>
           <p>Connect another verified sign-in method. Each account is proved separately; email matching does not merge accounts.</p>
           {unconnectedProviders.map(provider => <button className="button secondary small" key={provider} disabled={pending || !security.fresh} onClick={() => act(() => linkProvider(provider))}>Connect {labels[provider]}</button>)}
-          <p className="fine-print">Provider linking uses a one-use action bound to this fresh Studio session. Matching email addresses never merge accounts; Facebook can be linked only from here.</p>
+          <p className="fine-print">Provider linking uses a one-use action bound to this fresh ClearBar session. Matching email addresses never merge accounts; Facebook can be linked only from here.</p>
         </> : <p className="fine-print">{configuredProviders.length ? 'All configured social sign-in providers are connected to this account.' : 'Social sign-in is not enabled for this workspace.'}</p>}
       </>}
     </section>
@@ -701,7 +701,7 @@ export function ManagedAccountPage() {
           {!security.mfa?.sessionVerified&&<form onSubmit={event=>{event.preventDefault();void act(async()=>{
             const compact=mfaCode.trim();
             await request('/api/identity/mfa/challenge',/^\d{6}$/.test(compact)?{code:compact}:{recoveryCode:compact});
-            setMfaCode('');await loadSecurity();notify('MFA verified for this Studio session.');
+            setMfaCode('');await loadSecurity();notify('MFA verified for this ClearBar session.');
           });}}>
             <p>Enter a current authenticator code or one unused recovery code to unlock sensitive staff actions for ten minutes.</p>
             <label>Authenticator or recovery code<input required autoComplete="one-time-code" maxLength={23}
@@ -717,22 +717,22 @@ export function ManagedAccountPage() {
           <button className="text-button" disabled={pending||!security.fresh||!security.mfa?.sessionVerified}
             onClick={()=>act(async()=>{
               await request('/api/identity/mfa',undefined,'DELETE');setRecoveryCodes([]);setMfaCode('');
-              await loadSecurity();notify('Authenticator MFA disabled for every Studio session.');
+              await loadSecurity();notify('Authenticator MFA disabled for every ClearBar session.');
             })}>Disable MFA</button>
           {(!security.fresh||!security.mfa?.sessionVerified)&&<p className="fine-print">Changing MFA requires both sign-in confirmation and MFA verification from the last ten minutes.</p>}
         </>}
         {recoveryCodes.length>0&&<div className="panel" role="status">
           <h3>Save these one-time recovery codes now</h3>
-          <p>Each code works once. Studio stores only keyed hashes and cannot show these values again.</p>
+          <p>Each code works once. ClearBar stores only keyed hashes and cannot show these values again.</p>
           <ul>{recoveryCodes.map(code=><li key={code}><code>{code}</code></li>)}</ul>
           <button className="button secondary small" onClick={()=>act(async()=>{
             await navigator.clipboard.writeText(recoveryCodes.join('\n'));notify('Recovery codes copied.');
           })}>Copy recovery codes</button>
         </div>}
       </section>
-      <section className="panel"><h2>Studio sessions</h2><p>Sessions expire after 30 days or seven days without use. No provider tokens, device fingerprints or precise locations are displayed or stored here.</p>
+      <section className="panel"><h2>ClearBar sessions</h2><p>Sessions expire after 30 days or seven days without use. No provider tokens, device fingerprints or precise locations are displayed or stored here.</p>
         {security.sessions.map(session => <div className="panel" key={session.id}><strong>{session.current ? 'This session' : 'Other sign-in session'}</strong><p>Created {new Date(session.createdAt).toLocaleString()} - last used {new Date(session.lastUsed).toLocaleString()}</p>{!session.current && <button className="text-button" disabled={pending || !security.fresh} onClick={() => act(async () => { await request(`/api/identity/sessions/${session.id}`, undefined, 'DELETE'); await loadSecurity(); notify('Session revoked.'); })}>Revoke session</button>}</div>)}
-        <button className="button secondary small" disabled={pending || !security.fresh} onClick={() => act(async () => { await request('/api/identity/sessions/revoke-others', {}); await loadSecurity(); notify('Other Studio sessions were revoked.'); })}>Sign out other sessions</button>
+        <button className="button secondary small" disabled={pending || !security.fresh} onClick={() => act(async () => { await request('/api/identity/sessions/revoke-others', {}); await loadSecurity(); notify('Other ClearBar sessions were revoked.'); })}>Sign out other sessions</button>
       </section>
       <section className="panel"><h2>Recent security activity</h2>{security.events.map(event => <p key={event.id}>{event.action.replaceAll('-', ' ')} - {new Date(event.createdAt).toLocaleString()}</p>)}</section>
     </>}

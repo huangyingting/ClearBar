@@ -4,7 +4,7 @@
 recovery, legal/privacy, accessibility or launch acceptance.**
 
 This checkpoint records
-[#49](https://github.com/huangyingting/HelloInterview/issues/49). On
+[#49](https://github.com/huangyingting/ClearBar/issues/49). On
 2026-10-14, maintainer and operating owner
 [@huangyingting](https://github.com/huangyingting) approved the reduced MVP
 scope and supplied the target hosting facts below. Approval makes these choices
@@ -53,7 +53,7 @@ database contents.
 
 The USD 200 value is enforced conservatively by the operated shared-resource-
 group budget in [checkpoint 60](60-private-beta-cost-control.md). It alerts the
-existing owner action group but cannot claim exact Interview Studio attribution
+existing owner action group but cannot claim exact ClearBar attribution
 or automatically stop a VM that also hosts sibling services.
 
 ## Explicit no-SLA and data-loss boundary
@@ -95,7 +95,7 @@ testers:
 - a small invite-only smoke cohort with recorded incidents and rollback.
 
 Parent issues
-[#1](https://github.com/huangyingting/HelloInterview/issues/1) and
-[#4](https://github.com/huangyingting/HelloInterview/issues/4) remain open for
+[#1](https://github.com/huangyingting/ClearBar/issues/1) and
+[#4](https://github.com/huangyingting/ClearBar/issues/4) remain open for
 these factual and operated gates. Paid, managed-AI and managed-community
 packages remain deferred, not falsely completed.

@@ -69,7 +69,7 @@ export async function bootstrapAdminAccount(input: {
   }
 
   const displayName =
-    input.name?.trim() || existingUser?.name || normalizedEmail.split('@')[0] || 'Studio Admin';
+    input.name?.trim() || existingUser?.name || normalizedEmail.split('@')[0] || 'ClearBar Admin';
 
   let userId: string;
   let created = false;

@@ -70,13 +70,13 @@ export function App() {
   const isLanding=path==='/'&&!data.user,isAuth=['login','auth','register','invite','setup','forgot-password','reset-password','verify-email'].includes(segments[0]);
   const publicLayout=isLanding||isAuth||!data.user&&['pricing','premium','aboutus','terms','privacy','security','evaluation'].includes(segments[0]);
   useEffect(()=>{document.documentElement.dataset.theme=theme;localStorage.setItem('studio-theme',theme);},[theme]);
-  useEffect(()=>{setMobileOpen(false);window.scrollTo(0,0);if(segments[0]==='learn')setLearnOpen(true);if(segments[0]==='practice')setPracticeOpen(true);if(segments[0]==='community')setCommunityOpen(true);document.title=`${segments[0]?segments[0][0].toUpperCase()+segments[0].slice(1).replaceAll('-',' '):'Your next chapter'} · Interview Studio`;},[screenPath]);
+  useEffect(()=>{setMobileOpen(false);window.scrollTo(0,0);if(segments[0]==='learn')setLearnOpen(true);if(segments[0]==='practice')setPracticeOpen(true);if(segments[0]==='community')setCommunityOpen(true);document.title=`${segments[0]?segments[0][0].toUpperCase()+segments[0].slice(1).replaceAll('-',' '):'Your next chapter'} · ClearBar`;},[screenPath]);
   useEffect(()=>{if(mobileOpen)navigationClose.current?.focus();},[mobileOpen]);
   useEffect(()=>{const shortcut=(e:KeyboardEvent)=>{if(e.defaultPrevented||e.isComposing)return;if((e.metaKey||e.ctrlKey)&&!e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();if(path==='/search')document.getElementById('studio-search')?.focus();else navigate('/search');}if(e.key==='Escape'&&mobileOpen)closeNavigation();};window.addEventListener('keydown',shortcut);return()=>window.removeEventListener('keydown',shortcut);},[navigate,path,mobileOpen,closeNavigation]);
-  if(loading)return <div className="boot-screen"><div className="brand-mark">is</div><h2>Opening your Studio…</h2><span className="loading-bar"/></div>;
-  if(error)return <div className="boot-screen"><h1>The Studio could not load.</h1><p role="alert">{error}</p><button className="button" onClick={()=>act(refresh)}>Try again</button></div>;
+  if(loading)return <div className="boot-screen"><div className="brand-mark">cb</div><h2>Opening your ClearBar…</h2><span className="loading-bar"/></div>;
+  if(error)return <div className="boot-screen"><h1>The ClearBar could not load.</h1><p role="alert">{error}</p><button className="button" onClick={()=>act(refresh)}>Try again</button></div>;
   let content:ReactNode;
-  if(address.invalid)content=<section className="empty"><h1>This address could not open.</h1><p role="alert">This address contains an invalid escape or community selection. No action was retried.</p><Link className="text-link" to="/">Back to the Studio</Link></section>;
+  if(address.invalid)content=<section className="empty"><h1>This address could not open.</h1><p role="alert">This address contains an invalid escape or community selection. No action was retried.</p><Link className="text-link" to="/">Back to the ClearBar</Link></section>;
   else if(address.detail)content=<CommunityPage key={screenPath} kind={address.detail.kind} track={address.detail.track} postId={address.detail.id}/>;
   else if(!segments.length)content=data.user?<Dashboard/>:<Landing/>;
   else if(segments[0]==='dashboard')content=data.user?<Dashboard/>:<AuthPrompt/>;
@@ -139,7 +139,7 @@ export function App() {
   const active=(to:string)=>navPath===to||to!=='/dashboard'&&navPath.startsWith(`${to}/`);
   const navLink=(to:string,label:string,icon?:typeof Home)=>{const Icon=icon;return <Link className={`nav-link ${active(to)?'active':''}`} to={to} aria-current={active(to)?'page':undefined} key={to}>{Icon&&<Icon size={17} strokeWidth={1.6}/>}<span>{label}</span>{active(to)&&<span className="nav-active-dot"/>}</Link>;};
   const toggleTheme=()=>setTheme(theme==='dark'?'light':'dark');
-  const brand=<Link className="brand" to={data.user?'/dashboard':'/'} aria-label="Interview Studio home"><StudioMark/><span>interview<span className="brand-light"> studio</span><b>.</b></span></Link>;
+  const brand=<Link className="brand" to={data.user?'/dashboard':'/'} aria-label="ClearBar home"><StudioMark/><span>clear<span className="brand-light">bar</span><b>.</b></span></Link>;
   return <div className={`app ${publicLayout?'public-layout':''}`}>
     <a className="skip-link" href="#main">Skip to content</a>
     {!publicLayout&&<>
@@ -169,11 +169,11 @@ export function App() {
           <button className={`nav-group ${segments[0]==='community'?'current':''}`} aria-expanded={communityOpen} onClick={()=>setCommunityOpen(!communityOpen)}><Users size={17}/><span>Community</span><ChevronDown size={14} style={{transform:communityOpen?'rotate(180deg)':undefined}}/></button>
           {communityOpen&&<div className="nav-children">{navLink('/community/questions','Interview questions')}{navLink('/community/stories','Preparation stories')}{navLink('/community/submissions/system-design','System design library')}{navLink('/community/submissions/low-level-design','Object design library')}{navLink('/community/discussion','Discussions')}</div>}
           {navLink('/guides','Company guides',Network)}
-          {navLink('/blog','Studio journal',BookOpen)}
+          {navLink('/blog','ClearBar journal',BookOpen)}
           {navLink('/evaluation','How we check the examiner',ShieldCheck)}
           {data.capabilities.staff&&<><div className="nav-divider"/>{navLink('/staff','Staff operations',Settings2)}{data.capabilities.staff.roles.includes('administrator')&&navLink('/admin/invitations','Invitations',Users)}</>}
         </div>
-        <div className="sidebar-bottom">{data.user?<><Link className="sidebar-profile" to="/account"><span className="avatar">{data.user.name[0]}</span><div><strong>{data.user.name}</strong><span>Personal workspace</span></div><Settings2 size={16}/></Link><div className="sidebar-bottom-links"><Link to="/support"><LifeBuoy size={15}/> Support</Link><button onClick={()=>act(async()=>{await signOutAuth();await refresh();navigate('/');})}><LogOut size={15}/> Sign out</button></div></>:<Link className="button" to="/login">Sign in to your Studio <ArrowRight size={15}/></Link>}</div>
+        <div className="sidebar-bottom">{data.user?<><Link className="sidebar-profile" to="/account"><span className="avatar">{data.user.name[0]}</span><div><strong>{data.user.name}</strong><span>Personal workspace</span></div><Settings2 size={16}/></Link><div className="sidebar-bottom-links"><Link to="/support"><LifeBuoy size={15}/> Support</Link><button onClick={()=>act(async()=>{await signOutAuth();await refresh();navigate('/');})}><LogOut size={15}/> Sign out</button></div></>:<Link className="button" to="/login">Sign in to your ClearBar <ArrowRight size={15}/></Link>}</div>
       </aside>
       {mobileOpen&&<button className="mobile-backdrop" aria-label="Close navigation backdrop" onClick={closeNavigation}/>}
     </>}
@@ -187,7 +187,7 @@ export function App() {
         </nav>
       </header>
       <main id="main" tabIndex={-1} className={`main-content ${isLanding?'landing-content':''} ${isAuth?'auth-content':''}`}>
-        {isAuth&&<aside className="auth-introduction"><span className="eyebrow">YOUR THINKING. YOUR WORKSPACE.</span><h2>A little more<br/><em>deliberate.</em></h2><p>Build the knowledge. Work through the decisions. Keep what you learn.</p><div><StudioMark/><span>INTERVIEW STUDIO<br/>PREPARE WITH INTENTION</span></div></aside>}
+        {isAuth&&<aside className="auth-introduction"><span className="eyebrow">YOUR THINKING. YOUR WORKSPACE.</span><h2>A little more<br/><em>deliberate.</em></h2><p>Build the knowledge. Work through the decisions. Keep what you learn.</p><div><StudioMark/><span>INTERVIEW CLEARBAR<br/>PREPARE WITH INTENTION</span></div></aside>}
         <ScreenBoundary key={data.user?.id ?? 'signed-out'} resetKey={`${path}${location.search}`} {...screenFocus}><Suspense fallback={<ScreenLoading/>}><ScreenReady {...screenFocus}>{content}</ScreenReady></Suspense></ScreenBoundary>
       </main>
       {!isLanding&&!isAuth&&<div className="shell-footer"><span>Prepare with intention.</span><div><Link to="/faq">FAQ</Link><Link to="/privacy">Privacy</Link><Link to="/support">Support</Link></div></div>}

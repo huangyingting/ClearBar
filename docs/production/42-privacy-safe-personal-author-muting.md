@@ -7,8 +7,8 @@ abuse enforcement, approved retention/interaction policy, staffed moderation,
 managed community writing or public-launch approval.**
 
 This checkpoint implements
-[#35](https://github.com/huangyingting/HelloInterview/issues/35) under W11
-[#12](https://github.com/huangyingting/HelloInterview/issues/12). It gives an
+[#35](https://github.com/huangyingting/ClearBar/issues/35) under W11
+[#12](https://github.com/huangyingting/ClearBar/issues/12). It gives an
 authenticated member a private desired-state control over another live
 community author's posts and comments without publishing either account
 identifier.

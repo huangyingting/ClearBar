@@ -138,6 +138,6 @@ Auth graph budgets.
   approval.
 
 Continue W10 in [the roadmap](07-delivery-roadmap.md) and
-[#11](https://github.com/huangyingting/HelloInterview/issues/11). This bounded
+[#11](https://github.com/huangyingting/ClearBar/issues/11). This bounded
 checkpoint is tracked by
-[#29](https://github.com/huangyingting/HelloInterview/issues/29).
+[#29](https://github.com/huangyingting/ClearBar/issues/29).

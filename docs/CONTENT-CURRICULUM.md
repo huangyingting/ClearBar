@@ -4,7 +4,7 @@ The first substantial content expansion focuses on System Design; the second
 builds a Coding & Algorithms flagship; the third expands Low-Level Design.
 AI & ML now includes architecture, runnable labs, and native visual courses.
 Behavioral, AI-Assisted Coding, and Negotiation remain starter libraries. This is
-independently written instructional material, not copied Hello Interview
+independently written instructional material, not copied from the reference product
 content, an official company solution bank, or evidence of interview readiness.
 
 ## Delivered inventory and measured depth

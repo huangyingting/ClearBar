@@ -123,7 +123,7 @@ function ProjectAssistant({ projectId, editable }: { projectId: string; editable
   return <section className="project-assistant" aria-labelledby="project-assistant">
     <h2 id="project-assistant">Work with the assistant</h2>
     <p className="fine-print">This rehearses AI-enabled coding rounds: the review assesses how you break the task down, how specific your requests are, and how you verify and correct what comes back, not just the final code. {data.capabilities.ai ? `Requests go to ${data.capabilities.aiModel} with the task, your current files and the recent conversation.` : 'No AI provider is configured, so requests are recorded and assessed without replies.'}</p>
-    <ol className="assistant-log">{log.map(turn => <li key={turn.id} className={turn.role}><strong>{turn.role === 'candidate' ? 'You' : turn.source === 'ai' ? 'Assistant' : 'Studio (not AI)'}</strong><p className="post-body">{turn.text}</p></li>)}</ol>
+    <ol className="assistant-log">{log.map(turn => <li key={turn.id} className={turn.role}><strong>{turn.role === 'candidate' ? 'You' : turn.source === 'ai' ? 'Assistant' : 'ClearBar (not AI)'}</strong><p className="post-body">{turn.text}</p></li>)}</ol>
     {!log.length && <Empty title="Start with a plan" description="Strong candidates state the steps and the acceptance criteria before asking for any code." />}
     {waiting && <p role="status" className="fine-print">Waiting for the assistant’s reply…</p>}
     <form onSubmit={e => { e.preventDefault(); void act(async () => {

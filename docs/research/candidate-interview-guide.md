@@ -1,6 +1,6 @@
 # Candidate interview guide: does the positioning hold?
 
-Tracks [#67](https://github.com/huangyingting/HelloInterview/issues/67). The
+Tracks [#67](https://github.com/huangyingting/ClearBar/issues/67). The
 product strategy rests on one hypothesis: candidates who already prepare with a
 general LLM lack a trustworthy answer to "would I pass, and what would fail
 me?", and they cannot rehearse real pressure in a chat window. These

@@ -1,6 +1,6 @@
 # Azure guest runtime foundation
 
-Issue [#52](https://github.com/huangyingting/HelloInterview/issues/52) establishes the database and supervised-process foundation on `WebStack`. It deliberately does **not** open the private beta: the app and workers remain disabled and condition-gated until authentic Auth.js provider, invite and participant-policy configuration exists.
+Issue [#52](https://github.com/huangyingting/ClearBar/issues/52) establishes the database and supervised-process foundation on `WebStack`. It deliberately does **not** open the private beta: the app and workers remain disabled and condition-gated until authentic Auth.js provider, invite and participant-policy configuration exists.
 
 ## Release authority
 

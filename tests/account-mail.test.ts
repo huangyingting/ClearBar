@@ -3,7 +3,7 @@ import test from 'node:test';
 import { loadAccountMailSender } from '../server/account-admission/mail-config';
 import { deliverAccountEmail } from '../server/account-admission/worker';
 
-const config = { apiKey: 're_test_fixture_only', from: 'Studio <noreply@example.test>' };
+const config = { apiKey: 're_test_fixture_only', from: 'ClearBar <noreply@example.test>' };
 const message = { id: 'outbox-fixture', claimToken: 'lease-fixture', kind: 'invitation' as const,
   to: 'invited@example.test', subject: 'Invitation', text: 'Private invitation link', html: '<p>Private invitation link</p>' };
 

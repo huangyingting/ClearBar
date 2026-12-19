@@ -51,7 +51,7 @@ for (const scene of scenes) {
         const elapsed=now-start, progress=Math.max(0,Math.min(elapsed/8800,1)), phase=Math.min(3,Math.floor(progress*4));
         ctx.fillStyle='#f7faf8';ctx.fillRect(0,0,1280,720);
         ctx.fillStyle='#dbe5df';for(let x=20;x<1280;x+=24)for(let y=20;y<720;y+=24){ctx.beginPath();ctx.arc(x,y,.7,0,Math.PI*2);ctx.fill();}
-        ctx.fillStyle='#147d71';ctx.font='600 18px sans-serif';ctx.fillText('INTERVIEW STUDIO',70,60);
+        ctx.fillStyle='#147d71';ctx.font='600 18px sans-serif';ctx.fillText('INTERVIEW CLEARBAR',70,60);
         ctx.fillStyle='#202b32';ctx.font='600 40px sans-serif';ctx.fillText(scene.title,70,135);
         ctx.fillStyle='#74817f';ctx.font='18px sans-serif';ctx.fillText('An original animated walkthrough • pause to reflect at each step',70,175);
         const nodeY=280,nodeWidth=220;
@@ -65,7 +65,7 @@ for (const scene of scenes) {
         rounded(70,450,1140,150,15,'#eaf5f0');
         ctx.fillStyle='#147d71';ctx.font='600 25px sans-serif';ctx.fillText(scene.steps[phase][0],95,495);
         ctx.fillStyle='#445c54';ctx.font='20px sans-serif';words(scene.steps[phase][1],95,540,1070,30);
-        ctx.fillStyle='#74817f';ctx.font='14px sans-serif';ctx.fillText(`STEP ${phase+1} OF 4   •   Original Studio educational media`,70,655);
+        ctx.fillStyle='#74817f';ctx.font='14px sans-serif';ctx.fillText(`STEP ${phase+1} OF 4   •   Original ClearBar educational media`,70,655);
         rounded(70,682,1140,5,3,'#e0e9e3');rounded(70,682,1140*progress,5,3,'#147d71');
         if(progress<1)requestAnimationFrame(draw);else { clearTimeout(timeout); resolve(); }
       }

@@ -1,6 +1,6 @@
 # Participant policy runtime
 
-Issue [#54](https://github.com/huangyingting/HelloInterview/issues/54) makes participant-facing private-beta terms a fail-closed service dependency rather than stale documentation.
+Issue [#54](https://github.com/huangyingting/ClearBar/issues/54) makes participant-facing private-beta terms a fail-closed service dependency rather than stale documentation.
 
 ## Required service configuration
 

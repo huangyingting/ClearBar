@@ -289,9 +289,9 @@ export async function sendInvitationEmail(params: {
   const expiresLabel = params.expiresAt.toUTCString();
   return sendAccountEmail({
     to: params.to,
-    subject: 'Your Interview Studio invitation',
-    text: `You have been invited to create an Interview Studio account.\n\nAccept your invitation: ${params.acceptUrl}\n\nThis single-use link expires on ${expiresLabel}.`,
-    html: `<p>You have been invited to create an Interview Studio account.</p><p><a href="${params.acceptUrl}">Accept your invitation</a></p><p>This single-use link expires on ${expiresLabel}.</p>`,
+    subject: 'Your ClearBar invitation',
+    text: `You have been invited to create an ClearBar account.\n\nAccept your invitation: ${params.acceptUrl}\n\nThis single-use link expires on ${expiresLabel}.`,
+    html: `<p>You have been invited to create an ClearBar account.</p><p><a href="${params.acceptUrl}">Accept your invitation</a></p><p>This single-use link expires on ${expiresLabel}.</p>`,
     kind: 'invitation',
     expiresAt: params.expiresAt,
     invitationId: params.invitationId,
@@ -306,9 +306,9 @@ export async function sendVerificationEmail(params: {
   const expiresLabel = params.expiresAt.toUTCString();
   return sendAccountEmail({
     to: params.to,
-    subject: 'Verify your Interview Studio email address',
-    text: `Confirm your email address to finish creating your Interview Studio account.\n\nVerify email: ${params.verifyUrl}\n\nThis single-use link expires on ${expiresLabel}.`,
-    html: `<p>Confirm your email address to finish creating your Interview Studio account.</p><p><a href="${params.verifyUrl}">Verify your email address</a></p><p>This single-use link expires on ${expiresLabel}.</p>`,
+    subject: 'Verify your ClearBar email address',
+    text: `Confirm your email address to finish creating your ClearBar account.\n\nVerify email: ${params.verifyUrl}\n\nThis single-use link expires on ${expiresLabel}.`,
+    html: `<p>Confirm your email address to finish creating your ClearBar account.</p><p><a href="${params.verifyUrl}">Verify your email address</a></p><p>This single-use link expires on ${expiresLabel}.</p>`,
     kind: 'email-verification',
     expiresAt: params.expiresAt,
   });
@@ -322,9 +322,9 @@ export async function sendPasswordResetEmail(params: {
   const expiresLabel = params.expiresAt.toUTCString();
   return sendAccountEmail({
     to: params.to,
-    subject: 'Reset your Interview Studio password',
-    text: `A password reset was requested for your Interview Studio account.\n\nReset password: ${params.resetUrl}\n\nThis single-use link expires on ${expiresLabel}. If you did not request this, you can ignore this email.`,
-    html: `<p>A password reset was requested for your Interview Studio account.</p><p><a href="${params.resetUrl}">Reset your password</a></p><p>This single-use link expires on ${expiresLabel}. If you did not request this, you can ignore this email.</p>`,
+    subject: 'Reset your ClearBar password',
+    text: `A password reset was requested for your ClearBar account.\n\nReset password: ${params.resetUrl}\n\nThis single-use link expires on ${expiresLabel}. If you did not request this, you can ignore this email.`,
+    html: `<p>A password reset was requested for your ClearBar account.</p><p><a href="${params.resetUrl}">Reset your password</a></p><p>This single-use link expires on ${expiresLabel}. If you did not request this, you can ignore this email.</p>`,
     kind: 'password-reset',
     expiresAt: params.expiresAt,
   });

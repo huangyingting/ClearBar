@@ -150,6 +150,6 @@ Automated coverage proves:
   purchase, legal/privacy approval or public-launch approval.
 
 Continue W10 in [the roadmap](07-delivery-roadmap.md) and
-[#11](https://github.com/huangyingting/HelloInterview/issues/11). This bounded
+[#11](https://github.com/huangyingting/ClearBar/issues/11). This bounded
 checkpoint is tracked by
-[#28](https://github.com/huangyingting/HelloInterview/issues/28).
+[#28](https://github.com/huangyingting/ClearBar/issues/28).

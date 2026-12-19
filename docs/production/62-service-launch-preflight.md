@@ -1,6 +1,6 @@
 # Service launch preflight
 
-Issue [#55](https://github.com/huangyingting/HelloInterview/issues/55) adds a no-side-effect exact-release preflight for the private-beta handoff.
+Issue [#55](https://github.com/huangyingting/ClearBar/issues/55) adds a no-side-effect exact-release preflight for the private-beta handoff.
 
 ## Command
 

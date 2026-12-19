@@ -1,6 +1,6 @@
 [Unit]
-Description=Interview Studio privacy operations worker
-Documentation=https://github.com/huangyingting/HelloInterview/blob/main/docs/production/59-azure-guest-runtime-foundation.md
+Description=ClearBar privacy operations worker
+Documentation=https://github.com/huangyingting/ClearBar/blob/main/docs/production/59-azure-guest-runtime-foundation.md
 Requires=docker.service postgresql.service
 After=docker.service postgresql.service network-online.target
 Wants=network-online.target

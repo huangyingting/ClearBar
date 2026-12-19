@@ -1578,7 +1578,7 @@ button:hover,a:hover { color: var(--accent); }
   input[type="checkbox"],input[type="radio"] { width: 20px; height: 20px; }
 }
 
-/* Studio editorial system: paper, ink, and one deliberate signal. */
+/* ClearBar editorial system: paper, ink, and one deliberate signal. */
 .studio-mark { width: 32px; height: 32px; color: var(--accent); flex-shrink: 0; }
 .app h1 { font-weight: 600; letter-spacing: -.045em; text-wrap: balance; }
 .app h2 { letter-spacing: -.035em; }

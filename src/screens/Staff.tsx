@@ -554,7 +554,7 @@ export function StaffPage() {
       {!!accounts.length&&<div className="account-grid">{accounts.map(value=><StaffAccountCard key={value.id} value={value} administrator={administrator}
         onChange={updated=>setAccounts(current=>current.map(item=>item.id===updated.id?updated:item))}/>)}</div>}
       {canSearch&&<section className="panel"><h2>In-app support queue</h2>
-        <p>Requests and replies remain inside the authenticated Studio. No email, helpdesk delivery, staffed SLA or escalation is connected.</p>
+        <p>Requests and replies remain inside the authenticated ClearBar. No email, helpdesk delivery, staffed SLA or escalation is connected.</p>
         {!support&&<button className="button secondary small" disabled={loadingSupport} onClick={()=>void loadSupport()}>Load support queue</button>}
         {supportError&&<><p role="alert">{supportError}</p><button className="button secondary small" disabled={loadingSupport} onClick={()=>void loadSupport()}>Retry support queue</button></>}
         {support?.tickets.map(ticket=><StaffSupportCard key={ticket.id} value={ticket}
@@ -563,7 +563,7 @@ export function StaffPage() {
         {support?.nextCursor&&<button className="button secondary small" disabled={loadingSupport} onClick={()=>void loadSupport(support.nextCursor!)}>Load older support requests</button>}
       </section>}
       {canModerate&&<section className="panel"><h2>Community moderation queue</h2>
-        <p>Reports and actions stay inside the authenticated Studio. Versioned spam suggestions require human review and never enforce an action. External notifications and a staffed SLA are not connected.</p>
+        <p>Reports and actions stay inside the authenticated ClearBar. Versioned spam suggestions require human review and never enforce an action. External notifications and a staffed SLA are not connected.</p>
         {!moderation&&<button className="button secondary small" disabled={loadingModeration} onClick={()=>void loadModeration()}>Load moderation queue</button>}
         {moderationError&&<><p role="alert">{moderationError}</p><button className="button secondary small" disabled={loadingModeration} onClick={()=>void loadModeration()}>Retry moderation queue</button></>}
         {moderation?.reports.map(report=><StaffModerationCard key={report.id} value={report} administrator={administrator}

@@ -39,7 +39,7 @@ function PeerMockLobby() {
   const disabled = !data.capabilities.peerPractice;
   return <>
     <PageHeading eyebrow="REAL PRESSURE, REAL PERSON" title="Practice with another member." description="Schedule a live mock interview. Another member takes the interviewer seat with the same rubric, asks follow-ups in real time and rates your answers with quotes." />
-    {disabled && <div className="local-notice">Live peer practice is not enabled in this studio yet. It turns on once moderation covers member-to-member messages.</div>}
+    {disabled && <div className="local-notice">Live peer practice is not enabled here yet. It turns on once moderation covers member-to-member messages.</div>}
     {current.restricted && <div className="local-notice" role="alert">You missed {current.absences} booked sessions in the last 30 days, so scheduling and booking are paused until they age out.</div>}
     <div className="two-column">
       <form className="panel premium-form" onSubmit={event => { event.preventDefault(); void act(async () => {

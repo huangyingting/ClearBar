@@ -148,7 +148,7 @@ export async function refreshAdmittedSession(admission: AuthAdmission, cookieNam
 export function studioAuthAdapter(): Adapter {
   return {
     async createUser() {
-      throw new Error('Studio account creation must pass social admission before Auth.js creates a session.');
+      throw new Error('ClearBar account creation must pass social admission before Auth.js creates a session.');
     },
     getUser: userById,
     async getUserByEmail() {
@@ -168,11 +168,11 @@ export function studioAuthAdapter(): Adapter {
     },
     async updateUser(user) {
       const stored = await userById(user.id);
-      if (!stored) throw new Error('Studio account no longer exists.');
+      if (!stored) throw new Error('ClearBar account no longer exists.');
       return stored;
     },
     async deleteUser() {
-      throw new Error('Studio account deletion must use the managed privacy lifecycle.');
+      throw new Error('ClearBar account deletion must use the managed privacy lifecycle.');
     },
     async linkAccount(account: AdapterAccount) {
       const provider = providerSchema.parse(account.provider);
@@ -181,11 +181,11 @@ export function studioAuthAdapter(): Adapter {
         SELECT user_id FROM managed_identities
         WHERE issuer=${issuer(provider)} AND subject=${subject} AND available=1
       `;
-      if (rows[0]?.user_id !== account.userId) throw new Error('The provider identity is not linked to this Studio account.');
+      if (rows[0]?.user_id !== account.userId) throw new Error('The provider identity is not linked to this ClearBar account.');
       return account as AdapterAccount;
     },
     async unlinkAccount() {
-      throw new Error('Studio identity removal must use the managed security lifecycle.');
+      throw new Error('ClearBar identity removal must use the managed security lifecycle.');
     },
     async createSession(session) {
       const plaintext = tokenSchema.parse(session.sessionToken);
@@ -202,7 +202,7 @@ export function studioAuthAdapter(): Adapter {
         `;
         const account = accounts[0];
         if (!account || !['active', 'pending-verification', 'deletion-pending'].includes(account.status)) {
-          throw new Error('This Studio account is not available for authentication.');
+          throw new Error('This ClearBar account is not available for authentication.');
         }
         const identities = await tx.$queryRaw<Array<{ id: string }>>`
           SELECT id FROM managed_identities
@@ -247,7 +247,7 @@ export function studioAuthAdapter(): Adapter {
       return null;
     },
     async createVerificationToken() {
-      throw new Error('Email verification tokens are not part of Studio social authentication.');
+      throw new Error('Email verification tokens are not part of ClearBar social authentication.');
     },
     async useVerificationToken() {
       return null;

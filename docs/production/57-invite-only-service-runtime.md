@@ -5,7 +5,7 @@ are installed but authentic Auth0 and participant admission are not yet
 operated.**
 
 This checkpoint implements
-[#50](https://github.com/huangyingting/HelloInterview/issues/50). It makes the
+[#50](https://github.com/huangyingting/ClearBar/issues/50). It makes the
 approved private-beta authority representable as `APP_MODE=service` without
 turning the local demo into a customer service or treating a configured OIDC
 issuer as an invitation system.

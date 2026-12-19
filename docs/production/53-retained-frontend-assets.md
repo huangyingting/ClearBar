@@ -5,7 +5,7 @@ retention-duration, multi-replica rollout, field-performance or launch
 approval.**
 
 This checkpoint implements
-[#46](https://github.com/huangyingting/HelloInterview/issues/46). It gives the
+[#46](https://github.com/huangyingting/ClearBar/issues/46). It gives the
 production runtime a bounded way to serve current HTML and assets while also
 retaining explicitly mounted prior hashed assets for already-open tabs.
 

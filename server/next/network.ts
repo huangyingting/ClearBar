@@ -155,7 +155,7 @@ export function createInterviewReport(request: Request, input: unknown) {
   const now = currentMonth();
   if (value.month > now || value.month < monthOffset(now, -23)) throw new HttpError(400, 'Report interviews from the last two years, not future months.');
   if (new Set(value.topics).size !== value.topics.length || value.topics.some(topic => !quizTopics.some(candidate => candidate.id === topic))) {
-    throw new HttpError(400, 'Choose distinct topics from the studio taxonomy.');
+    throw new HttpError(400, 'Choose distinct topics from the ClearBar topic list.');
   }
   return memberOperation(request, true, async (db, session) => {
     const count = await db.prepare('SELECT count(*)::integer AS count FROM interview_reports WHERE user_id=?').get(session.userId);

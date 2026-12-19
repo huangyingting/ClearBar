@@ -4,7 +4,7 @@
 beta are not yet deployed or open.**
 
 This checkpoint implements
-[#51](https://github.com/huangyingting/HelloInterview/issues/51) for the approved
+[#51](https://github.com/huangyingting/ClearBar/issues/51) for the approved
 canonical origin:
 
 ```text
@@ -20,7 +20,7 @@ admits public HTTP/HTTPS while denying the reserved application port and
 PostgreSQL from the public Internet.
 
 The Ubuntu 24.04 guest already operates Caddy 2.11.7 for sibling sites.
-`deploy/azure-vm/interview.caddy` adds the Interview Studio site through the
+`deploy/azure-vm/interview.caddy` adds the ClearBar site through the
 existing `/etc/caddy/sites/*.caddy` import. Caddy obtains and renews the public
 certificate and redirects HTTP to HTTPS.
 
@@ -64,11 +64,11 @@ upstream dial failure therefore returns:
 
 ```text
 HTTP 503
-Interview Studio private beta is not available.
+ClearBar private beta is not available.
 ```
 
 It must not fall through to the generic VM page, a sibling application or
-Interview Studio local/demo mode. The fallback contains no host, network,
+ClearBar local/demo mode. The fallback contains no host, network,
 database, identity or release details.
 
 ## Installation and rollback
@@ -88,7 +88,7 @@ Install the exact reviewed file as
 
 Rollback restores the previous site file (or removes this new file), validates
 the complete shared Caddy configuration and reloads Caddy. Do not modify sibling
-site files or the global ACME account while rolling back Interview Studio.
+site files or the global ACME account while rolling back ClearBar.
 
 ## Remaining gates
 

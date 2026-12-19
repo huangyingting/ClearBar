@@ -1,8 +1,8 @@
 FROM node:24-bookworm-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20
 ARG RELEASE_SHA
-LABEL org.opencontainers.image.title="Interview Studio" \
+LABEL org.opencontainers.image.title="ClearBar" \
       org.opencontainers.image.revision="${RELEASE_SHA}" \
-      org.opencontainers.image.source="https://github.com/huangyingting/HelloInterview"
+      org.opencontainers.image.source="https://github.com/huangyingting/ClearBar"
 WORKDIR /app
 ENV NODE_ENV=production HOSTNAME=127.0.0.1 PORT=10006
 RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*

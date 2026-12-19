@@ -1,8 +1,8 @@
 # 71 - Owner approvals (2026-11-27)
 
 The maintainer and owner (@huangyingting) approved the open decisions in
-[#10](https://github.com/huangyingting/HelloInterview/issues/10) (managed AI)
-and [#12](https://github.com/huangyingting/HelloInterview/issues/12)
+[#10](https://github.com/huangyingting/ClearBar/issues/10) (managed AI)
+and [#12](https://github.com/huangyingting/ClearBar/issues/12)
 (community), plus peer practice, in the working session of 2026-11-27. This
 record states exactly what was approved so it can be reviewed and amended. It
 covers the **invite-only private beta** only; a public launch needs a new
@@ -62,7 +62,7 @@ address; re-enabling content filters is optional for this use case.
 
 ### Amendment of 2026-12-18: the core interview loop
 
-The owner approved the core-loop changes in [#70](https://github.com/huangyingting/HelloInterview/issues/70)
+The owner approved the core-loop changes in [#70](https://github.com/huangyingting/ClearBar/issues/70)
 in the working session of 2026-12-18. On the same day the owner moved managed
 AI to a different resource and model. Together these replace five values in the
 table above:
@@ -84,7 +84,7 @@ registration in the `icsuaaije` tenant is no longer used.
 
 **Measured on the evaluation set (2026-12-19).** Every examiner judgement is
 the median of three independent gradings; see
-[#74](https://github.com/huangyingting/HelloInterview/issues/74) and `/evaluation`.
+[#74](https://github.com/huangyingting/ClearBar/issues/74) and `/evaluation`.
 - One grading costs about US$0.0007; a three-sample judgement about US$0.002.
 - A three-turn interview (two follow-ups and one grade) costs about US$0.003.
 - The US$20 monthly ceiling therefore covers several thousand interviews, and
@@ -92,7 +92,7 @@ the median of three independent gradings; see
 
 A dispatch with no possible outcome after ten minutes is now settled at its
 cost ceiling, so it no longer blocks a member
-([#72](https://github.com/huangyingting/HelloInterview/issues/72)).
+([#72](https://github.com/huangyingting/ClearBar/issues/72)).
 
 ## Community and peer practice (#12)
 

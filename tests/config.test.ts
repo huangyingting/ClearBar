@@ -17,7 +17,7 @@ const auth = {
   AUTH_MFA_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64url'),
 };
 const policy = {
-  PRIVACY_CONTROLLER_NAME: 'Synthetic Studio Operator',
+  PRIVACY_CONTROLLER_NAME: 'Synthetic ClearBar Operator',
   PRIVACY_CONTACT_URL: 'mailto:privacy@example.invalid',
   PARTICIPANT_MINIMUM_AGE: '18',
   PRIVACY_RETENTION_NOTICE: 'Synthetic records are retained for a bounded fixture period.',
@@ -55,7 +55,7 @@ test('Auth.js social identity configuration is complete, immutable and invitatio
 test('participant policy is complete, bounded and explicitly acknowledges private-beta durability', () => {
   const value = loadParticipantPolicy(policy, fail);
   assert.deepEqual(value, {
-    controllerName: 'Synthetic Studio Operator',
+    controllerName: 'Synthetic ClearBar Operator',
     contactUrl: 'mailto:privacy@example.invalid',
     minimumAge: 18,
     retentionNotice: policy.PRIVACY_RETENTION_NOTICE,

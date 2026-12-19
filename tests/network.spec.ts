@@ -104,7 +104,7 @@ test('the AI-assisted coding simulator records assistant requests as assessed ev
   await assistant.getByLabel('Assistant request').fill('First the plan: filter incomplete tasks, then sort titles. Given the current solve.js, do not mutate the input; expected output is a sorted array.');
   await assistant.getByRole('button', { name: 'Ask the assistant' }).click();
   await expect(assistant.locator('.assistant-log li')).toHaveCount(2);
-  await expect(assistant.locator('.assistant-log li').nth(1)).toContainText('Studio (not AI)');
+  await expect(assistant.locator('.assistant-log li').nth(1)).toContainText('ClearBar (not AI)');
   await expect(assistant).toContainText('1 of 12 requests used');
   await page.getByRole('tab', { name: 'Source editor' }).click();
   await page.getByLabel('Project source contents').fill('function solve(input) { return input.filter(t => !t.completed).map(t => t.title).sort(); }\n');

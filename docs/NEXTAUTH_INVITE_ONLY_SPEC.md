@@ -1,7 +1,7 @@
 # Unified Design Specification: NextAuth + Invite-Only Account Admission Module
 
 **Status:** Canonical Reference Specification  
-**Scope:** Cross-repository standard for all `/home/azadmin/*` Next.js + NextAuth + Prisma applications (`ReadWise`, `clueso`, `HelloInterview`, `Arcade`, `readwise.io`, `UniLink`, `Visdom`, `TextIQ`)
+**Scope:** Cross-repository standard for all `/home/azadmin/*` Next.js + NextAuth + Prisma applications (`ReadWise`, `clueso`, `ClearBar`, `Arcade`, `readwise.io`, `UniLink`, `Visdom`, `TextIQ`)
 
 ---
 
@@ -12,7 +12,7 @@ We audited all **12 NextAuth repositories** under `/home/azadmin`, of which **8 
 | Repository | NextAuth Version & Strategy | Prisma Invite & Credential Models | OAuth + Invite Gate Integration | Identified Gaps / Strengths |
 |---|---|---|---|---|
 | **`ReadWise`** *(Primary Reference)* | `^4.24.15` (`database` session) | `User`, `Account`, `Session`, `PasswordCredential`, `PendingRegistration`, `AccountInvitation`, `AccountEmailOutbox` | `authorizeSocialSignIn` in `callbacks.signIn` blocks uninvited OAuth sign-ups; allows existing linked `Account` or active-session email linking | **Strength:** Strictest `activeForEmail @unique` + SHA-256 `tokenHash @unique` + `Serializable` transaction claim |
-| **`HelloInterview`** | `^4.24.15` (`database` session) | `account_invitations`, `account_email_outbox`, `managed_accounts`, `managed_identities` | `admitSocialIdentity` in `callbacks.signIn` with `pg_advisory_xact_lock` | **Strength:** Auto-consumes a matching `PENDING` invitation when an invited user signs in directly via verified Google OAuth |
+| **`ClearBar`** | `^4.24.15` (`database` session) | `account_invitations`, `account_email_outbox`, `managed_accounts`, `managed_identities` | `admitSocialIdentity` in `callbacks.signIn` with `pg_advisory_xact_lock` | **Strength:** Auto-consumes a matching `PENDING` invitation when an invited user signs in directly via verified Google OAuth |
 | **`clueso`** | `^4.24.11` (`jwt` session) | `User`, `Account`, `Session`, `PasswordCredential`, `AccountInvitation`, `AccountEmailOutbox`, `AuditLog` | Multi-tenant workspace (`organizationId` + `role`) + `authorizeSocialSignIn` in `callbacks.signIn` | **Strength:** Supports both single-tenant and multi-tenant (`organizationId`, `role`) invitation claims |
 | **`Arcade`** | `^4.24.10` (`jwt` session) | `PasswordCredential`, `PendingRegistration`, `AccountInvitation`, `AccountEmailOutbox` | Cloned ReadWise `src/lib/account-admission/*`, `/invite/[token]`, `/api/admin/invitations/*` | **Gap:** `src/lib/auth.ts` `CredentialsProvider` was not wired to `PasswordCredential` / `authorizeSocialSignIn` |
 | **`readwise.io`** | `^4.24.15` (`jwt` session) | `AccountInvitation` (`tokenHash`, `role`, `status`, `expiresAt`) | `/invite/[token]` + `/admin/invitations` + `/api/auth/register` gate | **Gap:** `CredentialsProvider` needed strict `PasswordCredential` verification without auto-provisioning |
@@ -186,8 +186,8 @@ Instead, only the deployment operator with host/container shell access to the ap
   3. **Idempotent Atomic Upsert**: Inside a single Prisma `$transaction`, `bootstrapAdmin()` creates or promotes the `User` (`role = "Admin"`, `status = "active"`, `emailVerified = now`), upserts `PasswordCredential` (`passwordHash`, `passwordChangedAt = now`), and records an `AuditLog` (`system.admin.bootstrap`, `source: "cli"`).
   4. **Subsequent Invitations via Admin Console**: Once bootstrapped via the deployment script, the Admin signs in at `/login` and issues one-time invitation links at `/admin/invitations` (`POST /api/admin/invitations`).
 
-**HelloInterview variant (2026-12-19): an operator-minted one-time setup link.**
-HelloInterview keeps the CLI as the only authority but lets the owner choose
+**ClearBar variant (2026-12-19): an operator-minted one-time setup link.**
+ClearBar keeps the CLI as the only authority but lets the owner choose
 their password in the browser:
 - `npm run setup:link`, run on the host, mints a single-use token that lasts 30
   minutes and works only while no administrator exists, and prints
@@ -238,7 +238,7 @@ When NextAuth executes a sign-in:
      - Call `verifiedProviderEmail(provider, profile)`. If email is missing or unverified, reject with `/login?error=OAuthEmailUnverified`.
    - **Step 3 (Existing Active User Match)**:
      - If an active `User` with `email === verifiedEmail` already exists, link the `Account` row `(provider, providerAccountId)` to `user.id` and **ALLOW (`true`)**.
-   - **Step 4 (Auto-Claim Matching Pending Invitation — HelloInterview + ReadWise Unified Pattern)**:
+   - **Step 4 (Auto-Claim Matching Pending Invitation — ClearBar + ReadWise Unified Pattern)**:
      - Look up `AccountInvitation` where `activeForEmail === verifiedEmail` and `status === "PENDING"` and `expiresAt > now`.
      - If found, atomically create `User` (`emailVerified: now`, `role: invitation.role`, `organizationId: invitation.organizationId`), link `Account`, mark `AccountInvitation` as `ACCEPTED` (`activeForEmail: null`, `tokenHash: null`), and **ALLOW (`true`)**.
    - **Step 5 (Uninvited OAuth Attempt)**:
@@ -285,7 +285,7 @@ All repositories under `/home/azadmin` using the `AccountInvitation` + `NextAuth
 | **`/home/azadmin/ReadWise`** | Aligned (`src/lib/account-admission/*` + `src/lib/auth/bootstrap.ts`) | Aligned (`authorizeSocialSignIn` + `PasswordCredential`) | Aligned (`scripts/bootstrap-admin.ts` + `bootstrapAdmin()`) | Aligned (`/admin/invitations`, `/invite/[token]`) |
 | **`/home/azadmin/Arcade`** | Aligned (`errors`, `policy`, `tokens`, `passwords`, `bootstrap`, `invitations`, `registration`, `credentials`, `social`, `index`) | Aligned (`authorizeSocialSignIn` + `PasswordCredential` in `src/lib/auth.ts`) | Aligned (`scripts/bootstrap-admin.ts` + `bootstrapAdmin()`) | Aligned (`/admin/invitations`, `/invite/[token]`) |
 | **`/home/azadmin/readwise.io`** | Aligned (`src/lib/account-admission/index.ts` + `src/lib/invitations.ts`) | Aligned (`validateAndClaimInvitation` + `PasswordCredential`) | Aligned (`scripts/bootstrap-admin.ts` + `bootstrapAdmin()`) | Aligned (`/admin/invitations`, `/invite/[token]`) |
-| **`/home/azadmin/HelloInterview`** | Aligned (`server/account-admission/*` + `server/auth/admission.ts`) | Aligned (`admitSocialIdentity`) | Aligned (`scripts/bootstrap-admin.ts`) | Aligned (`account_invitations`) |
+| **`/home/azadmin/ClearBar`** | Aligned (`server/account-admission/*` + `server/auth/admission.ts`) | Aligned (`admitSocialIdentity`) | Aligned (`scripts/bootstrap-admin.ts`) | Aligned (`account_invitations`) |
 | **`/home/azadmin/UniLink`** | Aligned (`lib/auth/account-admission.ts` + `lib/auth/admin-bootstrap.ts`) | Aligned (`authorizeAccountSignIn` + `createAdmittedUser`) | Aligned (`scripts/bootstrap-admin.ts`) | Aligned (`ClosedTestInvitation`) |
 | **`/home/azadmin/Visdom`** | Aligned (`lib/invite.ts`, `lib/signup.ts`, `lib/pending-signup.ts`) | Aligned (`PendingSignup` OAuth gate + `microsoftEmailTrusted`) | Aligned (`scripts/seed-admin.ts` / `npm run bootstrap:admin`) | Aligned (`/admin/invites`, `/finish-signup`) |
 | **`/home/azadmin/TextIQ`** | Aligned (`src/lib/invite-access.ts`, `src/lib/workspace/invite-service.ts`) | Aligned (`evaluateInviteAccess`) | Aligned (CLI seed / Workspace Owner authority) | Aligned (`/app/join/[token]`) |

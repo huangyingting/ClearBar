@@ -17,6 +17,6 @@ interview.genisisiq.com {
             Referrer-Policy "same-origin"
             -Server
         }
-        respond "Interview Studio private beta is not available." 503
+        respond "ClearBar private beta is not available." 503
     }
 }

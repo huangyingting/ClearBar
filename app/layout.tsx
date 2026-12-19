@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import '../src/styles.css';
 
 export const metadata: Metadata = {
-  title: 'Interview Studio',
+  title: 'ClearBar',
   description: 'Original, practical engineering interview preparation with interactive lessons, guided practice, quizzes, and community learning.',
   icons: { icon: '/favicon.svg' },
 };

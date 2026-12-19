@@ -5,7 +5,7 @@ reliable memory sandbox, remote execution service, independent security review,
 accessibility approval or launch approval.**
 
 This checkpoint implements
-[#40](https://github.com/huangyingting/HelloInterview/issues/40). It preserves
+[#40](https://github.com/huangyingting/ClearBar/issues/40). It preserves
 the existing client-only synchronous JavaScript examples while adding explicit
 request, result, structure and diagnostic limits. Submitted code is never sent
 to the application server.

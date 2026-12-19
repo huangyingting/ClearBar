@@ -5,7 +5,7 @@ screen-magnifier, assistive-technology, alternate-engine/physical-device,
 broad WCAG conformance or launch approval.**
 
 This checkpoint implements
-[#45](https://github.com/huangyingting/HelloInterview/issues/45). It establishes
+[#45](https://github.com/huangyingting/ClearBar/issues/45). It establishes
 production-built evidence for 400%-equivalent narrow reflow, WCAG text-spacing
 overrides and Windows-style forced-colors behavior on representative critical
 flows.

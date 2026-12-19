@@ -29,7 +29,7 @@ export function socialProof(account: Account, profile: Profile): SocialProof {
   const rawEmail = typeof profile.email === 'string' ? profile.email.trim().toLowerCase() : null;
   const email = rawEmail && z.string().email().max(254).safeParse(rawEmail).success ? rawEmail : null;
   const rawName = typeof profile.name === 'string' ? profile.name.trim() : '';
-  const name = rawName.length >= 2 && rawName.length <= 100 ? rawName : 'Studio participant';
+  const name = rawName.length >= 2 && rawName.length <= 100 ? rawName : 'ClearBar participant';
   return {
     provider,
     issuer: provider === 'google' ? 'https://accounts.google.com' : 'https://www.facebook.com',
@@ -53,7 +53,7 @@ export function assertSocialAdmission(
     throw new Error('This account is not available for product access.');
   }
   if (proof.provider === 'facebook') {
-    if (!existing) throw new Error('Facebook must first be linked from an existing verified Studio account.');
+    if (!existing) throw new Error('Facebook must first be linked from an existing verified ClearBar account.');
     return;
   }
   if (!proof.verifiedEmail || !proof.email) throw new Error('Google must provide a verified contact email.');
@@ -85,8 +85,8 @@ export async function admitSocialIdentity(settings: AuthSettings, account: Accou
     const existing = row ? { id: row.id, userId: row.user_id, status: row.status } : null;
     if (currentOwner && existing?.userId !== currentOwner) {
       throw new Error(existing
-        ? 'That provider identity belongs to another Studio account.'
-        : 'Sign out before registering a different Studio account.');
+        ? 'That provider identity belongs to another ClearBar account.'
+        : 'Sign out before registering a different ClearBar account.');
     }
 
     let pendingInvitationId: string | null = null;

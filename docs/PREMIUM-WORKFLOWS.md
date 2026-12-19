@@ -1,7 +1,7 @@
 # Original premium workflow design
 
 These workflows are independent designs based on common interview-preparation
-needs, not recovered implementations of locked Hello Interview features.
+needs, not recovered implementations of the reference product's locked features.
 They use the existing local demo entitlement: no payment is required.
 
 ## Entry and access
@@ -101,7 +101,7 @@ per-turn limit depends on the interview's length:
 |---|---|
 | Three turns | 10 minutes |
 | Five turns | 7 minutes |
-| Eight turns, a full-length interview of about 40 minutes ([#75](https://github.com/huangyingting/HelloInterview/issues/75)) | 5 minutes |
+| Eight turns, a full-length interview of about 40 minutes ([#75](https://github.com/huangyingting/ClearBar/issues/75)) | 5 minutes |
 
 The server records each turn's start. The countdown is derived from that
 record and from the server's clock (read from response `Date` headers), so a
@@ -140,7 +140,7 @@ record (`shared/readiness.ts`) for the target's disciplines: the curated tracks
 for a known company, otherwise the disciplines the candidate has assessed
 evidence for. For each discipline, it uses the five most recent counted
 interviews at the target level. Only evidence that is hard to fake counts
-([#73](https://github.com/huangyingting/HelloInterview/issues/73)):
+([#73](https://github.com/huangyingting/ClearBar/issues/73)):
 
 - **Exam conditions.** A practice-mode interview (untimed, paste allowed) does
   not count.

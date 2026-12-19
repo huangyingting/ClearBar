@@ -21,4 +21,4 @@ do
 done
 systemctl daemon-reload
 systemctl disable interview-studio.service interview-studio-privacy-worker.service interview-studio-ai-worker.service interview-studio-account-mail-worker.service >/dev/null 2>&1 || true
-echo "Interview Studio units were installed and remain disabled."
+echo "ClearBar units were installed and remain disabled."

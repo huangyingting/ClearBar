@@ -270,7 +270,7 @@ The owner should change the password in Account and then delete
 ## Release 9c95da1 (2026-12-19)
 
 Promoted `9c95da120f99998d09d6b83a5d75f9056e2fd17b`, the core-loop pass in
-[#70](https://github.com/huangyingting/HelloInterview/issues/70):
+[#70](https://github.com/huangyingting/ClearBar/issues/70):
 - whole-interview grading and an AI interviewer;
 - settlement of unresolved AI outcomes;
 - readiness that counts only hard-to-fake evidence;
@@ -333,7 +333,7 @@ so roll forward instead once members have used it.
 
 Promoted `d8db2cf02fce94f1e6bb3667fd206fa3b0c178aa`: one-time setup links for the
 first administrator ([72](72-first-administrator.md),
-[#77](https://github.com/huangyingting/HelloInterview/issues/77)).
+[#77](https://github.com/huangyingting/ClearBar/issues/77)).
 
 | Evidence | Value |
 | --- | --- |

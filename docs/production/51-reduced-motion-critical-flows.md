@@ -5,7 +5,7 @@ assessment, media accessibility review, alternate-engine/physical-device
 certification, broad WCAG conformance or launch approval.**
 
 This checkpoint implements
-[#44](https://github.com/huangyingting/HelloInterview/issues/44). It establishes
+[#44](https://github.com/huangyingting/ClearBar/issues/44). It establishes
 one production-tested reduced-motion contract for shared CSS motion, startup and
 deferred-screen status, and the application’s auto-advancing algorithm
 visualization.

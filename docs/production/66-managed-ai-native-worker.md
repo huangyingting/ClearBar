@@ -99,7 +99,7 @@ raw private input or provider body to normal logs.
 
 Elapsed time, an expired lease or absence of feedback is never proof of zero
 provider cost, so time never releases a reservation. Before
-[#72](https://github.com/huangyingting/HelloInterview/issues/72), an unknown
+[#72](https://github.com/huangyingting/ClearBar/issues/72), an unknown
 outcome held a concurrency slot until an operator reconciled it. With one slot
 per member and two in total, a single lost connection stopped that member's AI,
 and two stopped everyone's.

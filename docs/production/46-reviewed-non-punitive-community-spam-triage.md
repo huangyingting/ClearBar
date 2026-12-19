@@ -6,8 +6,8 @@ moderation service, managed community-writing authority or public-launch
 approval.**
 
 This checkpoint implements
-[#39](https://github.com/huangyingting/HelloInterview/issues/39) under W11
-[#12](https://github.com/huangyingting/HelloInterview/issues/12). Each newly
+[#39](https://github.com/huangyingting/ClearBar/issues/39) under W11
+[#12](https://github.com/huangyingting/ClearBar/issues/12). Each newly
 saved community report receives one bounded, deterministic spam suggestion.
 Only authorized staff can see or review it. The suggestion cannot change the
 reported contribution, report, account or any restriction.

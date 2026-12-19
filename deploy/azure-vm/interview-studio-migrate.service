@@ -1,6 +1,6 @@
 [Unit]
-Description=Interview Studio controlled database migration
-Documentation=https://github.com/huangyingting/HelloInterview/blob/main/docs/production/59-azure-guest-runtime-foundation.md
+Description=ClearBar controlled database migration
+Documentation=https://github.com/huangyingting/ClearBar/blob/main/docs/production/59-azure-guest-runtime-foundation.md
 Requires=docker.service postgresql.service
 After=docker.service postgresql.service
 ConditionPathExists=/etc/interview-studio/release.env

@@ -32,7 +32,7 @@ test('Next standalone release is hardened and preserves Auth.js-owned state thro
   };
   const service = {
     ...auth,
-    PRIVACY_CONTROLLER_NAME: 'Container Studio Operator',
+    PRIVACY_CONTROLLER_NAME: 'Container ClearBar Operator',
     PRIVACY_CONTACT_URL: 'https://interview.genisisiq.com/privacy',
     PARTICIPANT_MINIMUM_AGE: '18',
     PRIVACY_RETENTION_NOTICE: 'Container fixture records use a bounded private-beta retention policy.',

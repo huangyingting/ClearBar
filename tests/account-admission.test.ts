@@ -152,7 +152,7 @@ test('invite-only account admission lifecycle: bootstrap admin, create/rotate/re
     ACCOUNT_MAIL_WORKER_SECRET: workerSecret,
     ACCOUNT_EMAIL_WORKER_TOKEN: workerSecret,
     RESEND_API_KEY: 're_fixture_only_not_a_real_key',
-    ACCOUNT_MAIL_FROM: 'Studio fixture <noreply@example.test>',
+    ACCOUNT_MAIL_FROM: 'ClearBar fixture <noreply@example.test>',
   });
 
   t.after(async () => {
@@ -169,7 +169,7 @@ test('invite-only account admission lifecycle: bootstrap admin, create/rotate/re
   // 1. Bootstrap an administrator account with a password credential
   const adminBoot = await bootstrapAdminAccount({
     email: 'admin@example.test',
-    name: 'Studio Admin',
+    name: 'ClearBar Admin',
     password: 'AdminPassword!12345',
   });
   assert.equal(adminBoot.created, true);

@@ -8,8 +8,8 @@ automated enforcement, staffed moderation, approved retention/interaction
 policy, managed writing or public-launch approval.**
 
 This checkpoint implements
-[#34](https://github.com/huangyingting/HelloInterview/issues/34) under W11
-[#12](https://github.com/huangyingting/HelloInterview/issues/12). It adds an
+[#34](https://github.com/huangyingting/ClearBar/issues/34) under W11
+[#12](https://github.com/huangyingting/ClearBar/issues/12). It adds an
 owner-bound second-review workflow for hidden contributions, minimized in-app
 status for reporters and contribution owners, and shared PostgreSQL admission
 limits for report and appeal writes.

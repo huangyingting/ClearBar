@@ -71,7 +71,7 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     console.error(JSON.stringify({ event: 'bootstrap.failed', reason: error instanceof Error ? error.name : 'unknown' }));
-    return Response.json({ error: 'The Studio is unavailable. Try again later.' }, {
+    return Response.json({ error: 'The ClearBar is unavailable. Try again later.' }, {
       status: 503,
       headers: { 'Cache-Control': 'private, no-store' },
     });

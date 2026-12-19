@@ -8,8 +8,8 @@ policy or retention, staffed moderation, managed community writing or
 public-launch approval.**
 
 This checkpoint implements
-[#36](https://github.com/huangyingting/HelloInterview/issues/36) under W11
-[#12](https://github.com/huangyingting/HelloInterview/issues/12). It adds
+[#36](https://github.com/huangyingting/ClearBar/issues/36) under W11
+[#12](https://github.com/huangyingting/ClearBar/issues/12). It adds
 narrow, reversible restrictions derived from one exact reviewed report without
 changing global account status or exposing the restricted account identifier.
 
