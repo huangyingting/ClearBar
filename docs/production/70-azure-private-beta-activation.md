@@ -355,3 +355,21 @@ Rollback: the schema is now at 45, and earlier releases refuse to start
 against a newer migration history, so do not start the `9c95da1` image against
 it. Roll forward instead. Restoring the pre-cutover dump discards later data and
 needs an explicit decision.
+
+## Administrator sign-in email (2026-12-19)
+
+At the owner's request, the administrator's sign-in email changed from the
+GitHub no-reply alias to the owner's own address, in one checked transaction on
+the guest. It updated `users.email`, `managed_accounts.contact_email` and the
+password identity's email. The transaction first refused to proceed unless
+exactly one account matched and the new address was unused.
+
+Verification:
+- Sign-in with the old address returns 401.
+- Sign-in with the new address returns 200, and the session holds the
+  administrator role.
+- The session was signed out afterwards.
+
+The staff audit trail has no action for an email change, so this record is the
+audit entry. The password is unchanged; the owner still needs to change it in
+Account before the credentials file is deleted.
