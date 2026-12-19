@@ -191,6 +191,12 @@ export class DurableJobs {
     await this.assertClaim(operation, claim, signal, current => usage.assertNativeOperation(current).then(() => undefined));
     return operation;
   }
+  /** Keeps a native AI claim alive (for example while it waits for a free concurrency slot). */
+  async reservedAiHeartbeat(usage: SandboxUsage, claim: JobClaim, signal?: AbortSignal): Promise<void> {
+    await this.assertReservedAiClaim(usage, claim, signal);
+    if (commandResponseSchema.parse(await this.boss.touch(claim.name, claim)).affected !== 1) throw new LostJobClaim();
+    await this.assertReservedAiClaim(usage, claim, signal);
+  }
   async heartbeat(claim: JobClaim, signal?: AbortSignal): Promise<void> {
     await this.assertCurrentClaim(claim, signal);
     if (commandResponseSchema.parse(await this.boss.touch(claim.name, claim)).affected !== 1) throw new LostJobClaim();

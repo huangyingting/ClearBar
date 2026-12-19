@@ -38,7 +38,7 @@ function settings(overrides: Readonly<Record<string, string | undefined>> = {}) 
   };
 }
 
-async function fixture(t: TestContext, provider: ManagedAiProviderClient) {
+async function fixture(t: TestContext, provider: ManagedAiProviderClient, options: { capacityWaitSeconds?: number } = { capacityWaitSeconds: 0 }) {
   const f = await openIdentityFixture();
   t.after(() => f.close());
   const browser = f.browser();
@@ -64,7 +64,7 @@ async function fixture(t: TestContext, provider: ManagedAiProviderClient) {
   await migrateJobs(f.db);
   const config = loadManagedAiConfig(settings());
   assert.ok(config);
-  const worker = await ManagedAiWorker.open(f.db, config, provider);
+  const worker = await ManagedAiWorker.open(f.db, config, provider, options);
   t.after(() => worker.close());
   const epoch = Number((await f.db.prepare('SELECT session_epoch FROM managed_accounts WHERE user_id=?').get(owner))?.session_epoch);
   const request: InputRequest = {
@@ -678,4 +678,24 @@ test('examiner gradings are sampled three times and combined by median; a model 
   await provider.evaluate(envelope('mock', { phase: 'follow-up' })).catch(() => undefined);
   assert.equal(calls, 4, 'An interviewer follow-up is a single call.');
   assert.throws(() => modelResultSchema.parse({ kind: 'feedback', output: { score: 1, strengths: [], improvements: [], summary: 'x', samples: [{ dimensions: [] }] } }));
+});
+
+test('a busy concurrency slot is waited for instead of cancelling the request', async t => {
+  let calls = 0;
+  const f = await fixture(t, {
+    async evaluate() {
+      calls += 1;
+      const result = { kind: 'feedback' as const, output: { score: 70, strengths: [], improvements: [], summary: 'After the slot freed.' } };
+      return { result, resultHash: digest(encodePayload(result)), actualCostMicros: 10 };
+    },
+  }, { capacityWaitSeconds: 10 });
+  const intent = await f.worker.inputs.enqueue(f.worker.usage, f.worker.jobs, f.request, f.aiConfig.costCeilingMicros);
+  assert.equal(await f.worker.usage.dispatchBusy(f.owner), false);
+  // Another worker holds the slot for two seconds.
+  const freeAt = Date.now() + 2000, real = f.worker.usage.dispatchBusy.bind(f.worker.usage);
+  f.worker.usage.dispatchBusy = async owner => Date.now() < freeAt || real(owner);
+  const started = Date.now();
+  assert.deepEqual(await f.worker.processNext(), { state: 'completed', operationId: intent.operationId });
+  assert.ok(Date.now() - started >= 1500, 'The worker waited for the slot instead of cancelling.');
+  assert.equal(calls, 1);
 });

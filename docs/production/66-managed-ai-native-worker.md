@@ -113,6 +113,12 @@ therefore stays bounded, possibly overstated but never understated, and the
 slot is freed. The operation stays failed, nothing is published, and the audit
 event names the reason.
 
+A busy concurrency slot is waited for rather than treated as a failure. Before
+dispatch, the worker checks the global and per-member dispatch limits once a
+second for up to two minutes, renewing the job claim every ten seconds. Only a
+slot that stays busy for the whole wait cancels the reservation at zero cost,
+as before.
+
 ## Published result boundaries
 
 Feedback, mock and project outputs are strict score/strength/improvement/summary

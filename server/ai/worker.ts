@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import type { Database } from '../db/connection';
 import { HttpError } from '../http-error';
 import { DurableJobs, LostJobClaim, type JobClaim } from '../jobs';
@@ -31,6 +32,8 @@ const abandonedEvidence = {
 };
 /** The provider deadline is 45 seconds; well after it, no outcome can still arrive for a dispatch. */
 export const abandonedDispatchMs = 10 * 60_000;
+/** How long a claim waits for a free concurrency slot before giving up. */
+const capacityWaitSeconds = 120;
 
 export interface ManagedAiProviderClient {
   evaluate: ManagedAiProvider['evaluate'];
@@ -44,17 +47,19 @@ export class ManagedAiWorker {
     readonly inputs: SandboxInputs,
     readonly jobs: DurableJobs,
     private readonly provider: ManagedAiProviderClient,
+    private readonly capacityWaitSeconds: number,
   ) {}
 
   static async open(
     db: Database,
     config: ManagedAiConfig,
     provider: ManagedAiProviderClient = new ManagedAiProvider(config.provider),
+    options: { capacityWaitSeconds?: number } = {},
   ) {
     const usage = await SandboxUsage.open(db, config.usage);
     const inputs = await SandboxInputs.open(db, config.input);
     const jobs = await DurableJobs.open(db, true);
-    return new ManagedAiWorker(db, usage, inputs, jobs, provider);
+    return new ManagedAiWorker(db, usage, inputs, jobs, provider, options.capacityWaitSeconds ?? capacityWaitSeconds);
   }
 
   async runClaim(claim: JobClaim, signal?: AbortSignal) {
@@ -74,6 +79,7 @@ export class ManagedAiWorker {
     try {
       const prepared = await this.inputs.prepare(this.usage, this.jobs, admission.owner, operation.id);
       await this.provider.prepare?.();
+      await this.waitForCapacity(claim, admission.owner, signal);
       await this.usage.markNativeDispatched(this.db, operation, dispatchedEvidence);
       dispatched = true;
       await this.jobs.assertReservedAiClaim(this.usage, claim, signal);
@@ -111,6 +117,18 @@ export class ManagedAiWorker {
         return { state: 'unknown' as const, operationId: operation.id };
       }
       throw error;
+    }
+  }
+
+  /**
+   * A busy slot is waited for, not treated as failure: the claim is kept alive
+   * for up to two minutes while other calls finish. If the slot is still busy,
+   * dispatch refuses and the request is released at zero cost as before.
+   */
+  private async waitForCapacity(claim: JobClaim, owner: string, signal?: AbortSignal) {
+    for (let attempt = 0; attempt < this.capacityWaitSeconds && await this.usage.dispatchBusy(owner); attempt += 1) {
+      if (attempt % 10 === 0) await this.jobs.reservedAiHeartbeat(this.usage, claim, signal);
+      await delay(1000, undefined, { signal });
     }
   }
 

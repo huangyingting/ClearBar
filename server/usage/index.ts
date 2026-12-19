@@ -346,6 +346,13 @@ export class SandboxUsage {
       await this.native(operation);
     });
   }
+  /** Whether dispatching for this owner now would exceed the global or per-owner limit on unresolved calls. */
+  async dispatchBusy(owner: string) {
+    const counts = z.object({ global: z.number().int().nonnegative(), owner: z.number().int().nonnegative() }).parse(
+      await this.db.prepare(`SELECT count(*)::integer AS global, count(*) FILTER(WHERE owner_ref=?)::integer AS owner
+        FROM ai_usage_reservations WHERE state IN ('dispatched','unknown')`).get(z.uuid().parse(owner)));
+    return counts.global >= this.policy.globalConcurrency || counts.owner >= this.policy.ownerConcurrency;
+  }
   /** Native intents whose dispatch is older than the margin and still unresolved. */
   async abandonedNative(olderThanMs: number, limit = 20) {
     const rows = await this.db.prepare(`SELECT o.operation_id FROM ai_usage_reservations r JOIN ai_usage_operations o ON o.reservation_id=r.id
