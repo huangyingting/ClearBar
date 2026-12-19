@@ -24,11 +24,11 @@ on their home ground. More lessons have low marginal value.
    runs a 35-minute voice + whiteboard AI system-design interview that ends in
    a hire/no-hire call for a target level, rates four dimensions, quotes the
    candidate in a synced replay, and claims calibration against 10,000+
-   human-led mocks ([the incumbent's live mocks](https://www.hellointerview.com/live)).
+   human-led mocks (the incumbent's live mocks (the incumbent's public /live page, consulted 2026-11)).
    It covers system design only.
 2. **Human mocks are retreating.** The leading incumbent ended human mocks and
    mentorship on 2026-05-31 because 1:1 work does not scale
-   ([sunset notice](https://www.hellointerview.com/mock-sunset)). Pramp's peer
+   (sunset notice (the incumbent's public /mock-sunset page, consulted 2026-11)). Pramp's peer
    sessions moved to Aced (formerly Exponent); Google Interview Warmup is gone
    ([Interview Index](https://theinterviewindex.com/best-ai-mock-interview-tools/)).
 3. **Nobody proves their feedback predicts anything.** An independent review

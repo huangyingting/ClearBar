@@ -62,3 +62,9 @@ actions that fall out of reach.
 | Mock setup overflowed a phone screen horizontally (441 px on a 390 px screen) because a long option label could not shrink. | Single-column grids use `minmax(0,1fr)`, so long labels truncate instead. |
 | Account settings stretched the profile panel to the height of its neighbour, stacked panels with no gap, and gave each password field the full 1,060 px width. | Panels align to their content, stacked panels are separated, and the password fields share one row. |
 | Empty states used 60 px of padding; checkbox rows 20 px margins. | 28 px and 6 px. |
+| Learning tracks listed 24 lessons in one column (3,675 px) under full-width promotional banners. | Lessons sit two per row on wide screens and the banners side by side: 2,571 px. |
+| Practice and learning indexes used three large cards per row for one-line descriptions. | Four compact cards per row. |
+| Search listed up to 80 results in one column (8,900 px). | Two columns with tighter rows: 4,665 px. |
+| Two-column pages stretched an empty right panel to the height of the form beside it, and the next panel touched the grid. | Panels align to their content and are separated. |
+| The FAQ still described the old keyword-based follow-up heuristic. | It describes the AI interviewer, the rubric fallback and whole-interview grading. |
+
