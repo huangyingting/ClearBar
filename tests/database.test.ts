@@ -16,6 +16,10 @@ import { StateRepository } from '../server/db/state-repository';
 import { ContentRepository } from '../server/content/repository';
 import { publishedQuestion } from '../server/content/schema';
 import { HttpError } from '../server/http-error';
+import { productSignals } from '../server/next/network';
+import { assessEvidence } from '../shared/assessment';
+import { problems } from '../shared/catalog';
+import type { MockSession } from '../shared/types';
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 if (!databaseUrl) throw new Error('TEST_DATABASE_URL must point to a dedicated PostgreSQL test database. Each test owns and removes a unique schema.');
@@ -327,4 +331,37 @@ test('legacy import is all-or-nothing when a target account collides', async t =
   assert.equal((await db.prepare('SELECT COUNT(*)::int AS count FROM legacy_imports').get())!.count, 0);
   assert.equal((await db.prepare('SELECT COUNT(*)::int AS count FROM legacy_state_snapshots').get())!.count, 0);
   assert.equal((await db.prepare('SELECT COUNT(*)::int AS count FROM project_workspaces').get())!.count, 0);
+});
+
+test('product signals are aggregated in PostgreSQL from completed interviews only', async t => {
+  const { db } = await fixture(t);
+  const day = 86_400_000, start = Date.now() - 30 * day;
+  const at = (offset: number) => new Date(start + offset * day).toISOString();
+  const problem = problems.find(p => p.id === 'short-links')!;
+  const weak = assessEvidence(problem, 'Senior', 'Some servers.'), better = assessEvidence(problem, 'Senior', 'First, I assume 10k reads per second. The API is POST /links.');
+  const mock = (id: string, completed: number | null, assessment = weak, exam = false): MockSession => ({ id, problemId: problem.id, company: 'Meta', level: 'Senior', length: 3,
+    question: 'q', focus: 0, draft: '', revision: 1, turns: [], createdAt: at(completed ?? 0), ...(completed === null ? {} : { completedAt: at(completed), assessment }),
+    ...(exam ? { exam: { turnLimitSeconds: 600, turnStartedAt: at(completed ?? 0), draft: { pastes: 0, focusLosses: 0 } } } : {}) });
+  for (const [id, created] of [['a', at(0)], ['b', at(0)], ['c', at(0)], ['new', new Date().toISOString()]]) {
+    await db.prepare('INSERT INTO users (id,name,email,password,demo,created_at) VALUES (?,?,?,NULL,0,?)').run(id, 'Fixture', `${id}@example.invalid`, created);
+    await db.prepare("INSERT INTO managed_accounts (user_id,status) VALUES (?,'pending-verification')").run(id);
+  }
+  const sessions: [string, MockSession][] = [
+    ['a', mock('1', 1, weak, true)], ['a', mock('2', 3)], ['a', mock('3', 5, better)],
+    ['b', mock('4', 20)], ['c', mock('5', 2, weak, true)], ['c', mock('6', 9, weak, true)], ['new', mock('7', null, weak, true)],
+  ];
+  for (const [position, [owner, session]] of sessions.entries()) {
+    await db.prepare('INSERT INTO mock_sessions (user_id,id,value,position,revision) VALUES (?,?,?,?,1)').run(owner, session.id, JSON.stringify(session), position);
+  }
+  const signals = await productSignals(db);
+  // c finished an exam interview within a week; a did too; b never took one, and "new" is too recent to count.
+  assert.deepEqual(signals.activation, { eligible: 3, activated: 2, share: 0.667 });
+  assert.equal(signals.honestSignal.assessed, 6);
+  const fails = (assessment: typeof weak) => assessment.dimensions.some(d => d.rating === 'below' || d.rating === 'insufficient');
+  assert.equal(signals.honestSignal.withFailingDimension, [weak, weak, better, weak, weak, weak].filter(fails).length);
+  assert.deepEqual(signals.habit, { starters: 3, habitual: 1, share: 0.333 });
+  const rank = (r: string) => ['insufficient', 'below', 'approaching', 'at', 'above'].indexOf(r);
+  const weakest = weak.dimensions.reduce((low, d) => rank(d.rating) < rank(low.rating) ? d : low);
+  assert.deepEqual(signals.improvement, { measured: 1, medianSteps: rank(better.dimensions.find(d => d.id === weakest.id)!.rating) - rank(weakest.rating) });
+  assert.ok(signals.improvement.medianSteps! >= 1);
 });

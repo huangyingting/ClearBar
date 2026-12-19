@@ -12,7 +12,7 @@ import {
 import { disciplineReadiness, type ReadinessStatus } from '../../shared/readiness';
 import { nextAiCapability } from './ai';
 import { rubricById, rubricFor } from '../../shared/rubrics';
-import type { Assessment, BarRating, MockSession } from '../../shared/types';
+import type { Assessment, BarRating } from '../../shared/types';
 import { loadAuthSettings } from '../auth/config';
 import { assertCsrf } from '../auth/csrf';
 import { currentManagedAuthSession } from '../auth/session';
@@ -24,6 +24,7 @@ import { HttpError } from '../http-error';
 import { IdentityLimits } from '../identity/limits';
 import { assertAccountSession } from './identity';
 import { currentStaffRoles } from './staff';
+import { hasFreshMfa } from '../account-admission/guard';
 import { assertPeerPractice } from './capabilities';
 
 const activeStatus = ['active'] as const;
@@ -364,31 +365,67 @@ export async function peerAgreement() {
 
 // Product signals for staff (#67): aggregate counts only, never individual records.
 
-const ratingIndex = (rating: BarRating) => ratings.indexOf(rating);
-export function productSignals(accounts: { id: string; created: Date }[], mocks: { owner: string; session: MockSession }[]) {
-  const completed = mocks.filter(m => m.session.completedAt).sort((a, b) => a.session.completedAt!.localeCompare(b.session.completedAt!));
-  const byOwner = new Map<string, MockSession[]>();
-  for (const m of completed) byOwner.set(m.owner, [...byOwner.get(m.owner) ?? [], m.session]);
-  const eligible = accounts.filter(account => Date.now() - account.created.getTime() >= 7 * 86_400_000);
-  const activated = eligible.filter(account => (byOwner.get(account.id) ?? []).some(m => m.exam && Date.parse(m.completedAt!) - account.created.getTime() <= 7 * 86_400_000));
-  const assessed = completed.filter(m => m.session.assessment);
-  const honest = assessed.filter(m => m.session.assessment!.dimensions.some(d => d.rating === 'below' || d.rating === 'insufficient'));
-  const starters = [...byOwner.entries()];
-  const habitual = starters.filter(([, sessions]) => sessions.filter(s => Date.parse(s.completedAt!) - Date.parse(sessions[0].completedAt!) <= 14 * 86_400_000).length >= 3);
-  const changes = starters.flatMap(([, sessions]) => {
-    const series = sessions.filter(s => s.assessment);
-    const first = series[0]?.assessment, third = series.find((s, i) => i >= 2 && s.assessment!.rubric === first?.rubric)?.assessment;
-    if (!first || !third) return [];
-    const weakest = first.dimensions.reduce((low, d) => ratingIndex(d.rating) < ratingIndex(low.rating) ? d : low);
-    const later = third.dimensions.find(d => d.id === weakest.id);
-    return later ? [ratingIndex(later.rating) - ratingIndex(weakest.rating)] : [];
-  }).sort((a, b) => a - b);
+/**
+ * The four signals, computed in one statement so that PostgreSQL reads each
+ * completed interview once and returns only counts. Transcripts never leave the
+ * database, and the cost no longer grows with what the application server can
+ * hold in memory.
+ *
+ * - activation: accounts at least seven days old that finished an exam-mode
+ *   interview within seven days of joining;
+ * - honest signal: graded interviews with at least one dimension below the bar;
+ * - habit: members who finished three interviews within 14 days of their first;
+ * - improvement: for each member, the weakest dimension of the first graded
+ *   interview against the same dimension in the next graded interview on the
+ *   same rubric, at least the third; reported as the median change in steps.
+ */
+export async function productSignals(db: Database) {
+  const scale = `ARRAY[${ratings.map(r => `'${r}'`).join(',')}]`;
+  const row = await db.prepare(`WITH completed AS MATERIALIZED (
+      SELECT user_id, id, (value->>'completedAt')::timestamptz AS at, jsonb_typeof(value->'exam')='object' AS exam,
+        CASE WHEN jsonb_typeof(value->'assessment')='object' THEN value->'assessment'->>'rubric' END AS rubric,
+        CASE WHEN jsonb_typeof(value->'assessment')='object' THEN value->'assessment'->'dimensions' END AS dimensions
+      FROM mock_sessions WHERE value->>'completedAt' IS NOT NULL
+    ), activation AS (
+      SELECT count(*) AS eligible, count(*) FILTER (WHERE EXISTS (
+        SELECT 1 FROM completed c WHERE c.user_id=u.id AND c.exam AND c.at <= u.created_at + interval '7 days')) AS activated
+      FROM users u JOIN managed_accounts a ON a.user_id=u.id WHERE u.created_at <= clock_timestamp() - interval '7 days'
+    ), honest AS (
+      SELECT count(*) AS assessed, count(*) FILTER (WHERE EXISTS (
+        SELECT 1 FROM jsonb_array_elements(dimensions) d WHERE d->>'rating' IN ('below','insufficient'))) AS failing
+      FROM completed WHERE dimensions IS NOT NULL
+    ), habit AS (
+      SELECT count(*) AS starters, count(*) FILTER (WHERE early >= 3) AS habitual FROM (
+        SELECT count(*) FILTER (WHERE at <= first + interval '14 days') AS early
+        FROM (SELECT user_id, at, min(at) OVER (PARTITION BY user_id) AS first FROM completed) s GROUP BY user_id) o
+    ), series AS (
+      SELECT user_id, rubric, dimensions, row_number() OVER (PARTITION BY user_id ORDER BY at, id) AS n
+      FROM completed WHERE dimensions IS NOT NULL
+    ), weakest AS (
+      SELECT f.user_id, w.id, w.rank, (SELECT s.dimensions FROM series s WHERE s.user_id=f.user_id AND s.n >= 3
+          AND s.rubric IS NOT DISTINCT FROM f.rubric ORDER BY s.n LIMIT 1) AS later
+      FROM series f CROSS JOIN LATERAL (
+        SELECT d->>'id' AS id, array_position(${scale}, d->>'rating') AS rank
+        FROM jsonb_array_elements(f.dimensions) WITH ORDINALITY e(d, i) ORDER BY 2, i LIMIT 1) w
+      WHERE f.n = 1
+    ), changes AS (
+      SELECT later.rank - w.rank AS change FROM weakest w CROSS JOIN LATERAL (
+        SELECT array_position(${scale}, d->>'rating') AS rank
+        FROM jsonb_array_elements(w.later) WITH ORDINALITY e(d, i) WHERE d->>'id' = w.id ORDER BY i LIMIT 1) later
+      WHERE w.later IS NOT NULL
+    ), improvement AS (
+      SELECT count(*) AS measured, (array_agg(change ORDER BY change))[count(*) / 2 + 1] AS median FROM changes
+    )
+    SELECT * FROM activation, honest, habit, improvement`).get();
+  const count = (value: unknown) => Number(value ?? 0);
   const share = (part: number, whole: number) => whole ? Math.round(part / whole * 1000) / 1000 : null;
+  const [eligible, activated, assessed, failing, starters, habitual, measured] =
+    [row?.eligible, row?.activated, row?.assessed, row?.failing, row?.starters, row?.habitual, row?.measured].map(count);
   return {
-    activation: { eligible: eligible.length, activated: activated.length, share: share(activated.length, eligible.length) },
-    honestSignal: { assessed: assessed.length, withFailingDimension: honest.length, share: share(honest.length, assessed.length) },
-    habit: { starters: starters.length, habitual: habitual.length, share: share(habitual.length, starters.length) },
-    improvement: { measured: changes.length, medianSteps: changes.length ? changes[Math.floor(changes.length / 2)] : null },
+    activation: { eligible, activated, share: share(activated, eligible) },
+    honestSignal: { assessed, withFailingDimension: failing, share: share(failing, assessed) },
+    habit: { starters, habitual, share: share(habitual, starters) },
+    improvement: { measured, medianSteps: measured ? count(row?.median) : null },
   };
 }
 
@@ -397,8 +434,6 @@ export async function productMetrics(request: Request) {
   if (!session || session.status !== 'active') throw new HttpError(401, 'Sign in before opening product signals.');
   const db = prismaConnection();
   if (!(await currentStaffRoles(db, session.userId)).length) throw new HttpError(403, 'Product signals are available to staff only.');
-  const accounts = (await db.prepare('SELECT u.id,u.created_at FROM users u JOIN managed_accounts a ON a.user_id=u.id').all())
-    .map(row => ({ id: String(row.id), created: new Date(iso(row.created_at)) }));
-  const mocks = (await db.prepare('SELECT user_id,value FROM mock_sessions').all()).map(row => ({ owner: String(row.user_id), session: json<MockSession>(row.value) }));
-  return { generatedAt: new Date().toISOString(), ...productSignals(accounts, mocks) };
+  if (!await hasFreshMfa(db, session)) throw new HttpError(403, 'Product signals need two-step verification. In Account, confirm a current authenticator code; it stays valid for ten minutes.');
+  return { generatedAt: new Date().toISOString(), ...await productSignals(db) };
 }

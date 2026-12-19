@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import { assessEvidence } from '../shared/assessment';
 import { problems } from '../shared/catalog';
 import { contactPattern, minimumCalibration } from '../shared/network';
-import type { Assessment, MockSession } from '../shared/types';
-import { aggregateReports, calibrate, checkedPeerReview, peerAgreementFrom, productSignals } from '../server/next/network';
+import type { Assessment } from '../shared/types';
+import { aggregateReports, calibrate, checkedPeerReview, peerAgreementFrom } from '../server/next/network';
 import { countAbsences, sessionStatus } from '../server/next/peer-mocks';
 
 const row = (user: string, company = 'Meta', topics = ['caching', 'sharding'], round = 'system-design' as const) =>
@@ -61,25 +61,6 @@ test('peer agreement is published only after enough consented reviews per judge'
   assert.equal(many.ai.agreement, null);
   const ai: Assessment = { ...local, judge: 'ai' };
   assert.equal(peerAgreementFrom([{ judge: ai, review: peer }]).ai.reviews, 1);
-});
-
-test('product signals aggregate activation, honest signal, habit and improvement without individual records', () => {
-  const day = 86_400_000, start = Date.now() - 30 * day;
-  const at = (offset: number) => new Date(start + offset * day).toISOString();
-  const problem = problems.find(p => p.id === 'short-links')!;
-  const weak = assessEvidence(problem, 'Senior', 'Some servers.'), better = assessEvidence(problem, 'Senior', 'First, I assume 10k reads per second. The API is POST /links.');
-  const mock = (id: string, completed: number, assessment = weak, exam = false): MockSession => ({ id, problemId: problem.id, company: 'Meta', level: 'Senior', length: 3,
-    question: 'q', focus: 0, draft: '', revision: 1, turns: [], createdAt: at(completed), completedAt: at(completed), assessment,
-    ...(exam ? { exam: { turnLimitSeconds: 600, turnStartedAt: at(completed), draft: { pastes: 0, focusLosses: 0 } } } : {}) });
-  const signals = productSignals([{ id: 'a', created: new Date(start) }, { id: 'b', created: new Date(start) }, { id: 'new', created: new Date() }], [
-    { owner: 'a', session: mock('1', 1, weak, true) }, { owner: 'a', session: mock('2', 3) }, { owner: 'a', session: mock('3', 5, better) },
-    { owner: 'b', session: mock('4', 20) },
-  ]);
-  assert.deepEqual(signals.activation, { eligible: 2, activated: 1, share: 0.5 });
-  assert.equal(signals.honestSignal.assessed, 4);
-  assert.deepEqual(signals.habit, { starters: 2, habitual: 1, share: 0.5 });
-  assert.equal(signals.improvement.measured, 1);
-  assert.ok(signals.improvement.medianSteps! >= 1);
 });
 
 test('live peer mock rooms open early, close after a grace period, and count absences only once sessions end', () => {

@@ -34,8 +34,10 @@ test('structured interview reports aggregate only across three reporters and tra
       await expect(page.getByRole('combobox', { name: 'Outcome for Meta System design', exact: true })).toHaveText('Offer');
       await expect(page.getByRole('region', { name: 'Does readiness predict outcomes?' })).toContainText('Needs 10');
       const metrics = await page.request.get('/api/staff/product-metrics');
-      expect(metrics.status()).toBe(200);
-      expect(Object.keys(await metrics.json()).sort()).toEqual(['activation', 'generatedAt', 'habit', 'honestSignal', 'improvement']);
+      // Aggregates are covered against PostgreSQL in database.test.ts; here the
+      // staff gate refuses an administrator without a fresh authenticator code.
+      expect(metrics.status()).toBe(403);
+      expect((await metrics.json()).error).toMatch(/two-step verification/);
     }
     await context.close();
   }
