@@ -6,7 +6,7 @@ rehearse with ChatGPT, Claude or Gemini, so why open this application?*
 
 ## Honest starting point
 
-Most of what the studio currently ships is replaceable by a general LLM:
+Most of what ClearBar currently ships is replaceable by a general LLM:
 
 | Current capability | Replaceable by a general LLM? |
 |---|---|
@@ -84,7 +84,7 @@ window structurally cannot provide, however capable its model:
 
 ## Claim boundaries
 
-The studio's documentation is deliberately honest; this strategy keeps that.
+ClearBar's documentation is deliberately honest; this strategy keeps that.
 
 - Verdicts are **"bar assessments against our published level rubric"**,
   never a prediction of any company's decision.

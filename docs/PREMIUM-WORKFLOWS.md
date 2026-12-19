@@ -118,7 +118,7 @@ candidate leaves the tab are counted in the browser, saved with the draft
 (counts only increase), and appear only in the candidate's own report, under a
 rehearsal-not-proctoring label. Answers can be spoken through the browser's
 speech recognition where it exists. The control discloses that the browser's
-speech service may process audio outside the studio. Practice sessions are
+speech service may process audio outside ClearBar. Practice sessions are
 unchanged.
 
 ### Design whiteboard
@@ -303,7 +303,7 @@ connectivity, and proprietary content parity remain separate integration gaps.
 
 Route: `/interview-reports`. After a real interview, a member records its
 company (from the curated list, or "Other"), level, round, month, format, AI
-tool policy, one to six topics from the studio taxonomy, a self-rating and the
+tool policy, one to six topics from the ClearBar topic list, a self-rating and the
 outcome. There is deliberately no free text and no exact date, so a report
 cannot carry question wording, confidential content or identifying detail.
 Owners can update the outcome (revision-checked) or delete a report, which

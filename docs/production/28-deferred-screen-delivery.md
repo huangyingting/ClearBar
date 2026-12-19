@@ -51,7 +51,7 @@ handling; the screen boundary is not a global exception handler.
 
 Descendant import/render failures replace the main screen with an explicit
 failure, a manual **Reload page** action, an unsaved-change warning and a
-**Back to the Studio** link. There is no automatic document reload, mutation
+**Back to ClearBar** link. There is no automatic document reload, mutation
 retry, guessed successful screen or silent fallback. The custom console report
 contains the error name, not its raw message or user input; no remote error
 collector is added. Browser/framework diagnostics remain browser diagnostics.

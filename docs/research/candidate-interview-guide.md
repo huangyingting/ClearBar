@@ -22,7 +22,7 @@ juniors, and two who interview in a second language.
 1. **Context (3 min).** What role and level? Which company, and which rounds?
 2. **Last preparation session (8 min).** "Walk me through the last time you
    used an AI to prepare. What did you ask? What did you do with the answer?"
-   Ask for the actual prompt if they still have it. Do not mention the studio.
+   Ask for the actual prompt if they still have it. Do not mention ClearBar.
 3. **Trust (6 min).** "How did you decide whether its feedback was right?"
    "Did it ever tell you something was weak? Did you believe it?"
 4. **Readiness (5 min).** "How did you decide you were ready?" "What would
