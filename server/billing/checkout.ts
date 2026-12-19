@@ -6,7 +6,7 @@ import type { Database, DatabaseRow } from '../db/connection';
 import { HttpError } from '../http-error';
 import { DurableJobs, TerminalJobFailure, type JobClaim, type Operation } from '../jobs';
 import { bindBillingReference } from './reference';
-import { checkoutOperationSchema, checkoutRequestSchema, checkoutRowSchema, customerRequestSchema, customerRowSchema, hostedCheckoutUrl, type CheckoutRow, type CustomerRow } from './checkout-schema';
+import { checkoutOperationSchema, checkoutRequestSchema, checkoutRowSchema, customerRequestSchema, hostedCheckoutUrl, type CheckoutRow, type CustomerRow } from './checkout-schema';
 import type { StripeEvidence } from './provider';
 import { encodePayload } from '../jobs/schema';
 import type { SandboxBillingLedger } from './ledger';

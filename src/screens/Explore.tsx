@@ -1,10 +1,10 @@
-import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Check, ChevronRight, GraduationCap, LifeBuoy, Mail, MessageSquare, Search, Send, Settings2, ShieldCheck, Sparkles, Trash2, UserRound } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, LifeBuoy, MessageSquare, Search, Send, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
 import { startTransition, useEffect, useOptimistic, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from '../navigation';
 import { companies, levels, practiceLabels, problems, quizTopics, tracks } from "../../shared/public-catalog";
 import { courses } from "../../shared/public-catalog";
 import type { CommunityFeed, UserState } from '../../shared/types';
-import { AuthPrompt, Badge, Comments, Empty, Footer, IconTile, NotFound, PageHeading } from '../components';
+import { AuthPrompt, Comments, Empty, IconTile, NotFound, PageHeading } from '../components';
 import { request, useStudio } from '../store';
 import { SupportHistoryPanel } from './Support';
 import { communityPostPath } from '../../shared/community-routes';

@@ -27,30 +27,9 @@ export interface ClaimedAccountEmail {
   kind: AccountEmailMessage['kind'];
 }
 
-type SentEmailRecord = AccountEmailMessage & { sentAt: string };
-
-declare global {
-  var __studioAccountAdmissionEmails: SentEmailRecord[] | undefined;
-}
-
 const DEFAULT_OUTBOX_TTL_MS = 24 * 60 * 60 * 1000;
 const SENDING_LEASE_TTL_MS = 15 * 60 * 1000;
 const ENCRYPTION_VERSION = 'v1';
-
-function getTestSink(): SentEmailRecord[] {
-  if (!globalThis.__studioAccountAdmissionEmails) {
-    globalThis.__studioAccountAdmissionEmails = [];
-  }
-  return globalThis.__studioAccountAdmissionEmails;
-}
-
-export function getCapturedAccountEmailsForTest(): SentEmailRecord[] {
-  return [...getTestSink()];
-}
-
-export function clearCapturedAccountEmailsForTest(): void {
-  globalThis.__studioAccountAdmissionEmails = [];
-}
 
 function getOutboxEncryptionKey(): Buffer | null {
   const secret = process.env.NEXTAUTH_SECRET?.trim() ?? '';
@@ -148,9 +127,6 @@ export async function sendAccountEmail(message: AccountEmailMessage): Promise<Em
         invitation_id: message.invitationId ?? null,
       },
     });
-    if (process.env.NODE_ENV === 'test') {
-      getTestSink().push({ ...message, sentAt: new Date().toISOString() });
-    }
     return {
       status: 'queued',
       message: 'Email queued for delivery.',

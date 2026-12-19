@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Bookmark, ChevronLeft, ChevronRight, MessageSquare, Plus, Search, Send, SlidersHorizontal, ThumbsUp, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bookmark, ChevronLeft, ChevronRight, Plus, Search, Send, SlidersHorizontal, ThumbsUp, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from '../navigation';
 import { companies, levels, practiceLabels, tracks } from "../../shared/public-catalog";

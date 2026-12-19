@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, ClipboardCheck, Download, GraduationCap, LockKeyhole, Play, Sparkles, Trophy } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, ClipboardCheck, Download, GraduationCap, Play, Sparkles, Trophy } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link } from '../navigation';
 import { courses, getTrack, problems } from "../../shared/public-catalog";

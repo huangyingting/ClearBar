@@ -17,29 +17,35 @@ reports, quiz results, study schedules, and project snapshots remain available
 after access ends; starting or editing premium work requires active access.
 Account JSON export includes the new records.
 
-## Adaptive mock interviews
+## Mock interviews
 
 Routes: `/premium/mock` and `/premium/mock/:id`.
 
-1. Choose an original exercise, company context, level, and three or five turns.
-2. Answer the initial prompt. Save a draft to pause, or submit to save and grade.
-3. The interviewer selects a follow-up based on topic gaps across earlier
-   answers, prioritizing focuses not yet asked. Staff/manager prompts request
-   wider impact. Behavioral follow-ups cover context, responsibility, personal
-   actions, results, and reflection.
-4. Each response and its feedback become a permanent transcript turn. The
-   final turn produces an aggregate report with strengths, improvement prompts,
-   a learning-library link, and JSON export.
+1. Choose an exercise, company context, level, length (three, five or eight
+   turns), conditions (practice or exam) and, where managed AI runs, the
+   examiner (the AI examiner, with consent for the whole interview, or the
+   local evidence check).
+2. Answer the opening question. Save a draft to pause, or submit to continue.
+3. Before the final turn, the follow-up comes from the AI interviewer, which
+   asks one question about what you actually said and steers toward the
+   weakest rubric dimension. Without AI, or when the interviewer is slow or
+   unavailable, a rubric follow-up probes the weakest dimension not yet probed.
+   Behavioral follow-ups cover context, responsibility, personal actions,
+   results and reflection.
+4. Each answer becomes a permanent transcript turn. The final answer completes
+   the interview, and the whole transcript is graded (see below). The report
+   has a verdict, what would keep you below the bar, evidence by dimension,
+   the exam record, a next step and a JSON export. Members can delete their
+   own interviews from the report; a peer-review request keeps its own
+   anonymized snapshot.
 
-**Adaptation is local and heuristic.** Keyword coverage is not semantic
-understanding or evidence of mastery. It is not the reference adaptive pipeline.
-Feedback uses the labeled local rubric unless a provider is configured.
-Configured grading sends the question, exercise, level, company context, prior
-responses, and current response to that provider.
+Configured AI receives the original brief, the level, the company context,
+the transcript, the whiteboard and the level's rubric brief. It never receives
+answer keys, worked cases or keyword lists.
 
 ### Evidence assessment against level rubrics
 
-Every turn is also assessed against the versioned rubric for its discipline
+Every interview is assessed against the versioned rubric for its discipline
 (`shared/rubrics.ts`: `design-v1`, `object-design-v1`, `coding-v1`,
 `behavioral-v1`). Each dimension lists observable signals and a per-level bar.
 The local assessor (`shared/assessment.ts`) only credits a signal it can quote
@@ -281,7 +287,7 @@ exposed, and no remote upload is performed.
 
 ## Validation
 
-`npm run test:unit` covers adaptive focus selection, unique/bounded quiz sets,
+`npm run test:unit` covers follow-up focus selection, interview inputs, unique/bounded quiz sets,
 canonical grading, every company/level/schedule combination, progress rules,
 source paths, and actual Git patch application.
 

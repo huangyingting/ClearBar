@@ -1,9 +1,9 @@
-import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, Clock3, Code2, Download, History, Lightbulb, LockKeyhole, Maximize2, Network, Pause, Play, Plus, Save, Search, Send, Sparkles, Trash2, Volume2, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, Clock3, Code2, Download, History, Lightbulb, LockKeyhole, Network, Pause, Play, Plus, Save, Search, Sparkles, Trash2, Volume2, X } from 'lucide-react';
 import { awaitingGrade } from '../../shared/interview';
 import { soonestTarget } from '../../shared/preparation';
 import { AssessmentReport, RatingBadge } from '../components/MockAssessment';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from '../navigation';
+import { Link, useSearchParams } from '../navigation';
 import { companies, levels, practiceLabels, practiceTracks, problems } from "../../shared/public-catalog";
 import type { Attempt, DiagramNode, PracticeProblem, Story, UserState } from '../../shared/types';
 import { AuthPrompt, Badge, Empty, IconTile, NotFound, PageHeading, PremiumGate, ReadButton } from '../components';
@@ -39,7 +39,7 @@ export function PracticeList({ track }: { track: string }) {
   </>;
 }
 function ProblemDetails({ id, premium }: { id: string; premium?: boolean }) {
-  const { can,data}=useStudio();
+  const { can }=useStudio();
   const access=!premium||can('content.premium.read');
   const resource=useContent<PracticeProblem>(access?`/api/content/problems/${encodeURIComponent(id)}`:null);
   if(!access)return <PremiumGate/>;
@@ -86,7 +86,7 @@ export function Diagram({nodes,edges,onNodes,onEdges}:{nodes:DiagramNode[];edges
 }
 
 export function PracticeSession({track,id}:{track:string;id:string}) {
-  const { can,data,setState,act,notify,pending,refresh}=useStudio(),[params]=useSearchParams(),navigate=useNavigate();
+  const { can,data,setState,act,notify,pending,refresh}=useStudio(),[params]=useSearchParams();
   const metadata=problems.find(p=>p.id===id&&p.track===track);
   const design=(track==='system-design'||track==='ml-system-design')&&!metadata?.runnable, destination=track==='ml-system-design'?'model':'db';
   const access = !!metadata && (!metadata.premium || can('content.premium.read'));

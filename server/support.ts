@@ -9,7 +9,6 @@ const emailSchema = z.string().min(5).max(254).regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$
 const bodySchema = z.string().min(20).max(10000).refine(value => !value.includes('\0'));
 const contactSchema = z.strictObject({ email: z.string().trim().pipe(emailSchema), body: z.string().max(10000).trim().pipe(bodySchema) });
 export const supportRequestSchema = contactSchema.extend({ key: z.uuid().transform(key => key.toLowerCase()) });
-export const supportContactSchema = contactSchema;
 export interface SupportIdentityAuthority {
   assertDatabase(db: Database): void;
   assertSupport(user: User): Promise<void>;

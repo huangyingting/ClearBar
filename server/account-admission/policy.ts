@@ -16,11 +16,6 @@ export function getAccountAdmissionMode(
   return DEFAULT_ACCOUNT_ADMISSION_MODE;
 }
 
-export function isInvitationOnlyMode(
-  env: Readonly<Record<string, string | undefined>> = process.env,
-): boolean {
-  return getAccountAdmissionMode(env) === 'invitation-only';
-}
 
 export function getAccountAdmissionRetentionDays(
   env: Readonly<Record<string, string | undefined>> = process.env,

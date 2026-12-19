@@ -18,7 +18,7 @@ export function CodingLibrary({ track = 'code' }: { track?: SolutionTrack }) {
 }
 
 export function CodingReader({ problemId, track = 'code' }: { problemId: string; track?: SolutionTrack }) {
-  const { can, data } = useStudio(), metadata = problems.find(problem => problem.track === track && problem.id === problemId);
+  const { can } = useStudio(), metadata = problems.find(problem => problem.track === track && problem.id === problemId);
   const access = !!metadata && (!metadata.premium || can('content.premium.read'));
   const resource = useContent<Omit<Problem, 'keywords'>>(access ? `/api/content/references/${encodeURIComponent(problemId)}` : null);
   const problem = resource.value, solution = problem?.solution;

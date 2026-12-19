@@ -10,8 +10,9 @@ or interview reports.
 
 See [the reference analysis and feature comparison](docs/REFERENCE-ANALYSIS.md)
 for inspected workflows, technical evidence, implementation coverage, and gaps.
-The [premium workflow design](docs/PREMIUM-WORKFLOWS.md) explains the original
-adaptive interviews, custom quizzes, study plans, and project workbench.
+The [premium workflow design](docs/PREMIUM-WORKFLOWS.md) explains mock
+interviews (the AI interviewer, whole-interview grading, exam conditions and
+readiness), custom quizzes, study plans, and the project workbench.
 The [researched curricula](docs/CONTENT-CURRICULUM.md) record the System Design,
 Coding, and Low-Level Design expansions, sources, depth, and editorial limitations.
 
@@ -144,12 +145,12 @@ current state and progress; see the
 [resilient-visual-mode boundaries](docs/production/52-reflow-text-spacing-forced-colors.md).
 This is not a complete accessibility assessment or real-device/browser approval.
 
-**This is a production-format Next.js runtime, not an open public or live paid
-service.** All legacy Vite, Express, React Router, Auth0/OIDC broker, insecure demo
+**This is an invite-only private beta, not an open public or paid service.**
+All legacy Vite, Express, React Router, Auth0/OIDC broker, insecure demo
 password, demo-plan, gift-code and SQLite service-runtime code has been removed.
-Public cutover at `https://interview.genisisiq.com` remains intentionally
-fail-closed behind a hardened 503 until authentic-provider, deployment, smoke
-and rollback gates pass.
+The operated beta runs at `https://interview.genisisiq.com`; releases and their
+evidence are recorded in
+[the activation record](docs/production/70-azure-private-beta-activation.md).
 
 ## PostgreSQL and Prisma persistence
 
@@ -403,7 +404,7 @@ retained evidence exists.
 | Coding | Dedicated algorithm practice, original reference implementations, complexity analysis, isolated JavaScript `solve(input)` example execution and deadline; code-review line references |
 | Behavioral | Micro/mini/full sessions, company and level context, browser speech synthesis, private STAR story CRUD and export |
 | Quizzes | 62 topics and 549 questions across all seven tracks; canonical scoring, sourced explanations, immutable question snapshots, history, and review, separate from local lesson checks |
-| Premium mocks | Original topic-adaptive three/five-turn conversations, saved drafts/transcripts, optional managed AI grading, reports and export |
+| Mock interviews | Three-, five- or eight-turn interviews under practice or exam conditions, an AI interviewer with a rubric fallback, whole-interview grading with verified quotes, readiness per target, reports, export and deletion |
 | Custom quizzes | Mixed-topic or missed-only sessions, preserved question order, resume, canonical scores and review-deck updates |
 | Study plans | Company/level-focused two/four-week schedules, real progress integration, reflections and export |
 | Project workbench | Imported source snapshots, immutable baselines, multi-file editing, isolated JS examples, reviews, exact patch and JSON export |
@@ -547,9 +548,9 @@ participant policy settings (`PRIVACY_CONTROLLER_NAME`, `PRIVACY_CONTACT_URL`,
 `PARTICIPANT_MINIMUM_AGE`, `PRIVACY_RETENTION_NOTICE`,
 `PRIVACY_DELETION_NOTICE`, and `PRIVATE_BETA_NO_DURABILITY_ACK=true`) plus
 `TRUST_PROXY` for the ingress loopback/CIDR allowlist.
-The approved private-beta origin is `https://interview.genisisiq.com`; its
-repository-owned Caddy route uses loopback port 10006 and returns an explicit
-503 until the service runtime and release gates are ready. See
+The private-beta origin is `https://interview.genisisiq.com`; its
+repository-owned Caddy route proxies to loopback port 10006 and returns an
+explicit 503 only while the service is unavailable. See
 [the canonical-ingress runbook](docs/production/58-canonical-https-ingress.md)
 and [the service launch preflight runbook](docs/production/62-service-launch-preflight.md).
 `GET /api/health` checks process liveness; `GET /api/ready` checks PostgreSQL
@@ -587,17 +588,23 @@ configure the complete all-or-nothing Azure OpenAI and pricing boundary:
 
 ```dotenv
 MANAGED_AI_ENABLED=true
-MANAGED_AI_MODEL_REVISION=gpt-6.1-sol-2026-01
-MANAGED_AI_INPUT_PRICE_MICROS_PER_MILLION_TOKENS=250000
-MANAGED_AI_OUTPUT_PRICE_MICROS_PER_MILLION_TOKENS=1000000
-MANAGED_AI_DATA_USE_NOTICE="Saved submission text is sent to Azure OpenAI for requested evaluation."
-AZURE_OPENAI_API_KEY=your-azure-key
+MANAGED_AI_MODEL_REVISION=your-deployment-model-version
+# Retail prices in micro-dollars per million tokens, from the Azure Retail Prices API.
+MANAGED_AI_INPUT_PRICE_MICROS_PER_MILLION_TOKENS=100000
+MANAGED_AI_OUTPUT_PRICE_MICROS_PER_MILLION_TOKENS=500000
+MANAGED_AI_DATA_USE_NOTICE="Your saved answers, the exercise and its rubric are sent to Azure OpenAI to ask follow-up questions and to grade your work."
 AZURE_OPENAI_ENDPOINT=https://your-resource.openai.azure.com
 AZURE_OPENAI_DEPLOYMENT=your-deployment
 AZURE_OPENAI_API_VERSION=2025-04-01-preview
+# Either a key (AZURE_OPENAI_API_KEY=...) or Entra ID with exactly one identity:
+AZURE_OPENAI_AUTH=entra
+AZURE_AI_TENANT_ID=your-tenant-id
+AZURE_AI_CLIENT_ID=your-app-registration-id
+AZURE_AI_CLIENT_CERTIFICATE=base64-encoded-pem-with-private-key
 ```
 
-The API key stays server-side. Consent-gated managed AI evaluations queue
+Credentials stay server-side. The operated deployment uses Entra ID with a
+certificate; see [the owner approvals](docs/production/71-owner-approvals.md). Consent-gated managed AI evaluations queue
 durable jobs from saved practice, mock and project snapshots, enforce unit/cost
 allowance caps in PostgreSQL, and record provider token/cost provenance.
 **Do not submit confidential information.** See
@@ -672,8 +679,7 @@ launch preflight; `prisma/schema.prisma` defines the Prisma relational schema.
 **Not connected or equivalent to the reference:** live commercial billing,
 operational acceptance of configured transactional email, an external helpdesk or 24/7 support team,
 the reference community or proprietary datasets, live BYOE repository/IDE
-connectivity, and the reference's proprietary adaptive AI pipeline. The four
-generated videos and original catalogs are smaller than the reference's content
-library. Public cutover at `https://interview.genisisiq.com` remains behind an
-explicit 503 until authentic-provider, deployment, smoke and rollback gates
-pass.
+connectivity, and the reference's proprietary AI pipeline. The four generated
+videos and original catalogs are smaller than the reference's content library.
+`https://interview.genisisiq.com` is live as an invite-only private beta, not
+an open public launch.

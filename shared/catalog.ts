@@ -1,4 +1,4 @@
-import type { Lesson, Problem, QuizQuestion, Track, TrackId } from './types';
+import type { Lesson, Problem, QuizQuestion, Track } from './types';
 import { systemDesignLessons } from './content/system-design-lessons';
 import { additionalSystemDesignProblems, systemDesignCaseStudies } from './content/system-design-cases';
 import { systemDesignQuestions } from './content/system-design-questions';
@@ -219,7 +219,4 @@ export const quizTopics = [...new Set(quizQuestions.map(q => q.topic))].map(id =
 
 export function getTrack(id: string): Track | undefined {
   return tracks.find(t => t.id === id);
-}
-export function lessonKey(track: TrackId | string, id: string): string {
-  return `${track}/${id}`;
 }

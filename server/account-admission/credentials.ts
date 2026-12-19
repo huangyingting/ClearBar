@@ -282,15 +282,6 @@ export async function resetPasswordWithToken(input: {
   const passwordHash = await hashPassword(passwordCheck.value);
   const prisma = prismaClient();
 
-  type TxResult =
-    | { ok: true; userId: string; revokedSessions: number }
-    | {
-        ok: false;
-        status: number;
-        code: 'invalid_or_expired_token';
-        message: string;
-      };
-
   return prisma.$transaction(
     async tx => {
       const credential = await tx.password_credentials.findUnique({
