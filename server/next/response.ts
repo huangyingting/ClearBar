@@ -7,7 +7,16 @@ export function routeError(error: unknown, event: string) {
       headers: { 'Cache-Control': 'private, no-store', ...error.headers },
     });
   }
-  console.error(JSON.stringify({ event, reason: error instanceof Error ? error.name : 'unknown' }));
+  // Messages can quote user input, so only structural facts are logged: the
+  // error class, a PostgreSQL code and constraint, and where it was thrown.
+  const detail = error instanceof Error ? error as Error & { code?: unknown; constraint?: unknown } : undefined;
+  console.error(JSON.stringify({
+    event,
+    reason: detail?.name ?? 'unknown',
+    ...typeof detail?.code === 'string' ? { code: detail.code } : {},
+    ...typeof detail?.constraint === 'string' ? { constraint: detail.constraint } : {},
+    ...detail?.stack ? { at: detail.stack.split('\n').find(line => line.trimStart().startsWith('at '))?.trim().slice(0, 200) } : {},
+  }));
   return Response.json({ error: 'ClearBar could not complete this request.' }, {
     status: 500,
     headers: { 'Cache-Control': 'private, no-store' },

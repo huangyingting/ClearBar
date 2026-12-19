@@ -36,24 +36,27 @@ core-loop work in [#70](https://github.com/huangyingting/ClearBar/issues/70).
 | Dead code: an unused test email sink with its global, an obsolete media-copy script, and five unused exports. 23 unused imports and locals. | Cleanup | Removed. `tsc --noUnusedLocals` is clean outside tests. |
 | The README said the site was behind a 503 and described "topic-adaptive three/five-turn" mocks. Its AI example used a retired model and key authentication. `.env.example` taught the password-on-terminal bootstrap and omitted `PRIVATE_BETA_PRO_ACCESS`. PREMIUM-WORKFLOWS described the old keyword follow-ups. The FAQ described the old heuristic. | Docs | Corrected to the live invite-only beta, the AI interviewer and whole-interview grading, Entra ID configuration, and the setup link. |
 
-## Not changed, with reasons
+## Second round: items first left open
 
-- **The script policy is not restricted yet.** The Next.js App Router injects
-  inline scripts, and the code runner needs `'unsafe-eval'` and blob workers.
-  A nonce-based `script-src` needs middleware-generated nonces and a separate
-  origin for the runner, so it is a project of its own. React escaping,
-  `object-src 'none'` and `base-uri 'self'` limit the current exposure.
-- **Invitation administration does not require MFA.** This is deliberate, as
-  documented in [70](70-azure-private-beta-activation.md): a new
-  administrator must be able to invite before enrolling TOTP. After setup, the
-  first administrator lands on Account with a prompt to turn on two-step
-  verification.
-- **Password hashing.** scrypt uses N=2^14, r=8, which meets the interactive
-  baseline. Hashes carry their own parameters, so the cost can be raised later
-  without a migration.
-- **A busy AI concurrency slot cancels a request instead of queueing it.**
-  Mock interviews then fall back to the rubric follow-up, so nobody is blocked,
-  and grading can be retried. A waiting queue would be better at higher
-  traffic.
-- **Product metrics load every interview into memory.** This is fine at beta
-  scale, but should become SQL aggregates before a public launch.
+The first round left five items open. All five are now fixed, and a second
+pass found four more.
+
+| Finding | Severity | Fix |
+|---|---|---|
+| The script policy allowed any inline script. The App Router injects inline scripts, and the code runner needed `'unsafe-eval'` and blob workers on the application origin. | Medium | `proxy.ts` issues a fresh nonce per request, and pages run under `script-src 'self' 'nonce-…' 'strict-dynamic'` with no `'unsafe-eval'`. The runner document moved from `srcdoc` to `/runner`, which keeps its own policy in a response header inside the opaque-origin sandbox ([47](47-bounded-browser-example-runner.md)). Pages are rendered per request so the nonce reaches every script. A browser test fails on any CSP violation. |
+| Invitation administration did not require MFA, although an invitation grants access to the product. | Medium | It now requires an active authenticator confirmed within ten minutes on the current session, like staff work. The error links to Account. A new administrator enrolls TOTP first, as the setup flow already prompts ([70](70-azure-private-beta-activation.md)). |
+| Password sign-in was limited per address only, so a spray from many addresses could try unlimited passwords for one account. | Medium | 30 failed sign-ins per account every 15 minutes, across all addresses. Only failures count. While an account is throttled even the correct password is refused, so the limit cannot be bypassed by guessing. |
+| Unauthenticated JSON routes (sign-in, registration, invitation claims, password reset, email verification) read request bodies without a size limit. There is no limit at the edge either. | Medium | Those routes, and the remaining routes that used `request.json()`, read through `readJson` with an 8 KiB cap. |
+| scrypt used N=2^14, r=8, p=1. | Low | p=5, the OWASP-equivalent setting. Stored parameters are bounded on verification, and older hashes are upgraded on the next successful sign-in. |
+| A busy AI concurrency slot cancelled the request. | Low | The worker waits up to two minutes for a slot and renews its job claim while it waits ([66](66-managed-ai-native-worker.md)). |
+| Product signals loaded every interview, including transcripts, into application memory, and were available to staff without a fresh MFA check. | Low | One SQL statement computes the four aggregates in PostgreSQL. The endpoint requires the same fresh MFA as other staff work. A database test covers the definitions. |
+| Unexpected route errors logged only the error class, which made production 500s hard to diagnose. | Operations | The log also carries the PostgreSQL error code and constraint, and the throwing frame. Messages are still not logged, because they can quote user input. |
+
+## Accepted trade-offs
+
+- **Dynamic rendering.** Nonces require every page to be rendered per request,
+  so pages are no longer served from the static cache. Static assets are
+  unaffected, and pages are small.
+- **Targeted lockout.** Someone who knows a member's email address can make
+  password sign-in refuse that account for up to 15 minutes by failing 30
+  times. Google sign-in is unaffected, and the network limit slows the attempt.
