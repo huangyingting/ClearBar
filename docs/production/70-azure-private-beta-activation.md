@@ -373,3 +373,14 @@ Verification:
 The staff audit trail has no action for an email change, so this record is the
 audit entry. The password is unchanged; the owner still needs to change it in
 Account before the credentials file is deleted.
+
+**Credential exposure closed (2026-12-19).**
+- The owner changed the administrator password in Account (recorded
+  2026-12-19 03:46 UTC) and enrolled TOTP, with one authenticator and 10
+  recovery codes.
+- `/etc/interview-studio/bootstrap-admin.credentials` was then removed with
+  `shred -u -z`. No backup snapshot contains a copy.
+- The two copies of the old password in the local operator session transcript
+  were overwritten in place.
+
+The leaked password no longer works.
