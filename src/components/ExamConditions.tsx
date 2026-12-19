@@ -25,7 +25,8 @@ export function ExamClock({ startedAt, limitSeconds, graceSeconds = 0, onExpire 
     return () => clearInterval(timer);
   }, []);
   // Read on every render, so a new turn never starts from the previous turn's last tick.
-  const remaining = limitSeconds - (serverNow() - Date.parse(startedAt)) / 1000;
+  // The server clock is known to the second, so a fresh turn can read slightly early; never show more than the limit.
+  const remaining = Math.min(limitSeconds, limitSeconds - (serverNow() - Date.parse(startedAt)) / 1000);
   useEffect(() => {
     if (remaining <= -graceSeconds && fired.current !== startedAt && expire.current) {
       fired.current = startedAt;

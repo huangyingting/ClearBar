@@ -51,10 +51,12 @@ the only trusted HTTP peer, so it must overwrite forwarded headers and the
 application listener must never bind publicly.
 
 The edge advertises gzip/zstd, removes the Caddy `Server` header, adds
-`nosniff`, same-origin referrer policy and a bounded one-day HSTS policy. The
-short initial HSTS age permits rollback while the private beta is still closed;
-increase it only after repeated certificate-renewal and application-operation
-evidence.
+`nosniff`, same-origin referrer policy and an HSTS policy. The HSTS age
+started at one day to permit rollback. It was raised to one year on 2026-12-19,
+after three weeks of live operation. It
+does not cover subdomains. The application adds its own framing,
+plugin, base-URL, form-action and permissions headers
+([73](73-code-review-2026-12.md)).
 
 ## Honest unavailable behavior
 

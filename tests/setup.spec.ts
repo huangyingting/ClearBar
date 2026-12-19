@@ -7,3 +7,12 @@ test('the setup page reveals nothing once an administrator exists and strips any
   await expect(page.getByLabel('Create password (12–128 characters)')).toHaveCount(0);
   expect(new URL(page.url()).hash).toBe('');
 });
+
+test('every page refuses framing and plugin content', async ({ page }) => {
+  const response = await page.goto('/login');
+  const headers = response!.headers();
+  expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
+  expect(headers['content-security-policy']).toContain("object-src 'none'");
+  expect(headers['x-frame-options']).toBe('DENY');
+  expect(headers['permissions-policy']).toContain('camera=()');
+});

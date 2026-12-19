@@ -2,7 +2,7 @@ interview.genisisiq.com {
     encode zstd gzip
 
     header {
-        Strict-Transport-Security "max-age=86400"
+        Strict-Transport-Security "max-age=31536000"
         X-Content-Type-Options "nosniff"
         Referrer-Policy "same-origin"
         -Server
@@ -12,7 +12,7 @@ interview.genisisiq.com {
 
     handle_errors {
         header {
-            Strict-Transport-Security "max-age=86400"
+            Strict-Transport-Security "max-age=31536000"
             X-Content-Type-Options "nosniff"
             Referrer-Policy "same-origin"
             -Server
