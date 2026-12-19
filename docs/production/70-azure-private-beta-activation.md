@@ -385,3 +385,39 @@ Account before the credentials file is deleted.
   were overwritten in place.
 
 The leaked password no longer works.
+
+## Release dcdab67 (2026-12-19)
+
+Promoted `dcdab67081f6fe940bb8979f29cc0a5aaa80690c`: the hardening from the
+full code review ([73](73-code-review-2026-12.md)). This covers rate-limit
+keys, security headers, a strict nonce script policy with the code runner on
+`/runner`, MFA for invitation administration, a per-account sign-in limit,
+bounded request bodies, scrypt p=5, AI capacity waiting, SQL product signals,
+and deleting your own mock interviews. No migration.
+
+| Evidence | Value |
+| --- | --- |
+| Successful Application CI run | `50457117002` |
+| CI artifact | `17297797452`, SHA-256 `54ffeb36288b8392ebdb0958e850e0b40761413875396008d10ab284416dd7c8` (verified locally and on the guest; the transfer release and tag were deleted) |
+| Runtime image ID | `sha256:354de8ad2d0e4b4e22c523b7a3ed0f1d9af717e628c623dea95132ce7999edd7` |
+| Application migrations | 45 (unchanged) |
+| Rollback snapshot | `/var/backups/interview-studio/pre-dcdab67` |
+
+The cutover left `service.env` unchanged. The managed AI stays on
+`gpt-6-luna`. The migrate, preflight and AI-worker units were reinstalled, with
+only their names and documentation links changed. The Caddy site now sends
+HSTS for one year. The previous site file is at
+`/var/backups/interview-studio/interview.caddy.before-hsts`.
+
+Observed after the cutover:
+- Preflight reports 45 migrations, AI enabled and `administrator: true`.
+- All three containers are healthy on `dcdab67`, with no error lines.
+- Pages carry a per-request nonce with `'strict-dynamic'`.
+- `/runner` carries its own policy with `X-Frame-Options: SAMEORIGIN`.
+- `/`, `/login`, `/learn`, `/practice/code` and `/setup` load in Chromium
+  without CSP violations.
+- A 20 KB sign-in body is refused.
+
+Rollback: there is no schema change, so restoring `release.env` from the
+snapshot and restarting the services returns to `d8db2cf`. That release lacks
+these security fixes, so roll forward if possible.
