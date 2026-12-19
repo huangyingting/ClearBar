@@ -43,7 +43,7 @@ export function EvaluationPage() {
     </section>
     {ai?.consistency && <section className="panel evaluation-table" aria-labelledby="evaluation-consistency">
       <h2 id="evaluation-consistency">Consistency: the same answer, graded again</h2>
-      <p className="fine-print">Every case was graded {ai.consistency.runs} times. A judge that changes its mind is noise, and readiness built on noise is not readiness. The local evidence check is deterministic, so it never changes.</p>
+      <p className="fine-print">Every case was graded {ai.consistency.runs} times, each time as reports grade it: the median of three independent examiner calls. A judge that changes its mind is noise, and readiness built on noise is not readiness. The local evidence check is deterministic, so it never changes.</p>
       <div className="table-scroll" tabIndex={0}><table><thead><tr><th scope="col">Judge</th><th scope="col">Runs</th><th scope="col">Dimension ratings that changed</th><th scope="col">Changed by more than one step</th><th scope="col">Verdicts that changed</th></tr></thead>
         <tbody><tr><th scope="row">AI examiner · {ai.model.revision}</th><td>{ai.consistency.runs}</td><td>{percent(ai.consistency.ratingChanges)}</td><td>{percent(ai.consistency.wideChanges)}</td><td>{percent(ai.consistency.verdictChanges)}</td></tr></tbody></table></div>
     </section>}
