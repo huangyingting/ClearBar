@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import '../src/styles.css';
 
+// Every page carries a per-request script nonce (see proxy.ts), so pages render dynamically.
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'ClearBar',
   description: 'Original, practical engineering interview preparation with interactive lessons, guided practice, quizzes, and community learning.',

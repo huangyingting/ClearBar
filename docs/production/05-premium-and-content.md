@@ -367,7 +367,9 @@ quota.
 
 Keep runner-specific CSP allowances isolated from the application origin's
 policy. Do not loosen app-wide CSP to `unsafe-eval` just because the isolated
-runner needs dynamic evaluation. Consider a separate cookieless runner origin
+runner needs dynamic evaluation. Since 2026-12-19 pages use a per-request
+nonce with `'strict-dynamic'` (`proxy.ts`), and only `/runner` carries the
+runner's own policy. Consider a separate cookieless runner origin
 only if independent review shows it improves the browser boundary.
 
 Examples remain client-visible and client-executed, so their results can be

@@ -20,7 +20,10 @@ The runner is for visible examples attached to the learning content:
 - one blob worker inside that iframe;
 - no iframe same-origin permission;
 - a runner-specific CSP with `default-src 'none'`, `connect-src 'none'` and
-  only the inline/eval/blob permissions required by this isolated runner;
+  only the inline/eval/blob permissions required by this isolated runner. The
+  document is served from `/runner` with that policy as a response header
+  (`shared/runner-document.ts`), so the application pages keep a strict
+  nonce-based script policy without `'unsafe-eval'`;
 - a two-second worker execution deadline;
 - deterministic iframe, event-listener, timer, message-port, worker and object
   URL cleanup.

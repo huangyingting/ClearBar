@@ -9,7 +9,8 @@ const config: NextConfig = {
   },
   async headers() {
     return [{
-      source: '/:path*',
+      // Everything except the isolated runner, which may be framed by this origin and sets its own policy.
+      source: '/:path((?!runner$).*)',
       headers: [
         // No page may be framed (clickjacking of staff and account actions), and
         // no plugin, base-URL or cross-site form submission is allowed. Sign-in

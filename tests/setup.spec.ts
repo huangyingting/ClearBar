@@ -16,3 +16,18 @@ test('every page refuses framing and plugin content', async ({ page }) => {
   expect(headers['x-frame-options']).toBe('DENY');
   expect(headers['permissions-policy']).toContain('camera=()');
 });
+
+test('pages run under a nonce script policy without violations, and the code runner keeps its own isolated policy', async ({ page }) => {
+  const violations: string[] = [];
+  page.on('console', message => { if (/Content Security Policy|Refused to/i.test(message.text())) violations.push(message.text()); });
+  const response = await page.goto('/learn');
+  const policy = response!.headers()['content-security-policy'];
+  expect(policy).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'strict-dynamic'/);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.goto('/practice/code');
+  await page.goto('/login');
+  const runner = await page.request.get('/runner');
+  expect(runner.headers()['content-security-policy']).toContain("connect-src 'none'");
+  expect(runner.headers()['x-frame-options']).toBe('SAMEORIGIN');
+  expect(violations).toEqual([]);
+});
