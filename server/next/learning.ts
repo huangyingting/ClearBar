@@ -446,6 +446,15 @@ export async function createMock(request: Request, input: unknown) {
   return { state, session };
 }
 
+/** Members can delete their own interviews; a peer-review request keeps its own anonymized snapshot. */
+export async function deleteMock(request: Request, id: string) {
+  const mockId = checked(identifier, id, 'Invalid mock interview.');
+  return mutateState(request, undefined, state => {
+    if (!state.mocks.some(mock => mock.id === mockId)) throw new HttpError(404, 'Interview not found.');
+    state.mocks = state.mocks.filter(mock => mock.id !== mockId);
+  });
+}
+
 export async function saveMockDraft(request: Request, id: string, input: unknown) {
   const mockId = checked(identifier, id, 'Invalid mock interview.');
   const value = checked(mockDraftSchema, input, 'Provide the saved revision and a bounded interview answer.');

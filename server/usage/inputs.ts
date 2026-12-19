@@ -24,7 +24,6 @@ import { inputCommandSchema, inputEnvelopeSchema, inputPolicySchema, inputRowSch
 const fields = { tutor: 'chat', feedback: 'attempts', mock: 'mocks', project: 'projects' } as const;
 const permissions: Record<InputRequest['kind'], Capability> = { tutor: 'tutor.premium.use', feedback: 'practice.premium.create',
   mock: 'mock.create', project: 'project.create' };
-type InputRow = z.infer<typeof inputRowSchema>;
 type AiFeedback = Extract<ManagedAiResult, { kind: 'feedback' }>['output'];
 
 /** AI feedback whose rubric judgement is verified against the candidate's text; without one, the local check applies. */
@@ -246,7 +245,8 @@ export class SandboxInputs {
       try {
         current = await this.source(saved.command.request);
       } catch (error) {
-        if (error instanceof HttpError && error.status === 409) return superseded;
+        // The saved work changed (409) or its owner deleted it (404): either way the result has nothing to apply to.
+        if (error instanceof HttpError && (error.status === 409 || error.status === 404)) return superseded;
         throw error;
       }
       if (current.payload !== saved.row.payload) return superseded;

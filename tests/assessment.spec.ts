@@ -208,3 +208,20 @@ test('the public evaluation page states its provenance and both judges’ agreem
   await page.setViewportSize({ width: 320, height: 900 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
 });
+
+test('a member can delete one of their interviews from its report', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/premium/mock?problem=short-links&company=Meta&level=Senior&mode=practice');
+  await page.getByRole('button', { name: 'Start mock interview' }).click();
+  for (const turn of [1, 2, 3]) {
+    await expect(page.getByText(`${turn} of 3 turns`)).toBeVisible();
+    await page.getByLabel('Mock answer').fill('First, I assume 10k reads per second, and the cache absorbs reads while the database keeps the mapping.');
+    await page.getByRole('button', { name: turn === 3 ? 'Finish interview' : 'Submit and continue' }).click();
+  }
+  const report = page.url();
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Delete' }).click();
+  await expect(page).toHaveURL(/\/premium\/mock$/);
+  await page.goto(report);
+  await expect(page.getByRole('heading', { name: 'This page isn’t in ClearBar.' })).toBeVisible();
+});

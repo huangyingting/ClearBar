@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, CalendarDays, Check, ClipboardCheck, Code2, Download, MessageSquare, Target, Volume2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarDays, Check, ClipboardCheck, Code2, Download, MessageSquare, Target, Trash2, Volume2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { awaitingGrade } from '../../shared/interview';
 import { Link, useNavigate, useSearchParams } from '../navigation';
@@ -80,7 +80,7 @@ function MockArchive() {
   return data.state.mocks.length ? <div className="premium-archive">{data.state.mocks.map(m => <Link key={m.id} to={`/premium/mock/${m.id}`}><div><strong>{problems.find(p => p.id === m.problemId)?.title}</strong><p>{m.company} · {m.level} · {m.turns.length}/{m.length} turns{m.exam ? ' · exam conditions' : ''}</p></div>{m.assessment ? <RatingBadge rating={m.assessment.verdict} /> : <Badge>{awaitingGrade(m) ? 'Awaiting grade' : m.completedAt ? `${mockReport(m).score}/100` : 'Resume draft'}</Badge>}<ArrowRight size={16} /></Link>)}</div> : <Empty title="Your next conversation starts here" description="Saved drafts and completed reports appear in this archive." />;
 }
 function MockSessionPage({ id }: { id: string }) {
-  const { can, data, act, pending, setState, notify, refresh } = useStudio();
+  const { can, data, act, pending, setState, notify, refresh } = useStudio(), navigate = useNavigate();
   const session = data.state.mocks.find(m => m.id === id);
   const resource = useContent<PracticeProblem>(session && !session.completedAt && can('mock.create') ? `/api/content/problems/${encodeURIComponent(session.problemId)}` : null);
   // An edit belongs to the saved revision it started from, so a new turn never shows (or submits) the previous answer.
@@ -147,7 +147,7 @@ function MockSessionPage({ id }: { id: string }) {
     const report = mockReport(session);
     return <>
       <Link className="back-link" to="/premium/mock"><ArrowLeft size={15} /> Mock interview archive</Link>
-      <PageHeading eyebrow={`${session.company} · ${session.level} · ${session.turns.length} TURNS`} title={session.assessment ? problem.title : 'Your interview report.'} description={session.assessment ? 'Would this pass at your level, and what exactly would not? Every rating cites your own words.' : 'A record of this practice conversation, not an assessment of hiring readiness.'} action={<button className="button secondary small" onClick={() => download('mock-interview-report.json', JSON.stringify({ session, report }, null, 2))}><Download size={15} /> Export report</button>} />
+      <PageHeading eyebrow={`${session.company} · ${session.level} · ${session.turns.length} TURNS`} title={session.assessment ? problem.title : 'Your interview report.'} description={session.assessment ? 'Would this pass at your level, and what exactly would not? Every rating cites your own words.' : 'A record of this practice conversation, not an assessment of hiring readiness.'} action={<div className="hero-actions"><button className="button secondary small" onClick={() => download('mock-interview-report.json', JSON.stringify({ session, report }, null, 2))}><Download size={15} /> Export report</button><button className="button secondary small" disabled={pending} onClick={() => { if (!window.confirm('Delete this interview and its report? This cannot be undone.')) return; void act(async () => { const state = await request<UserState>(`/api/mocks/${id}`, undefined, 'DELETE'); navigate('/premium/mock'); setState(state); notify('Interview deleted.'); }); }}><Trash2 size={15} /> Delete</button></div>} />
       {awaitingGrade(session) ? <InterviewGrading session={session} />
         : session.assessment ? <div className="premium-report"><NextStepBar session={session} mocks={data.state.mocks} track={problem.track} /><AssessmentReport assessment={session.assessment} track={problem.track} previous={previousAssessed(session, data.state.mocks)?.assessment} /></div>
         : <div className="mock-score panel"><strong>{report.score}<small>/100</small></strong><div><h2>{problem.title}</h2><p>{report.sources.includes('ai') ? 'Includes configured AI feedback' : 'Local topic rubric · not AI'} · original local follow-up selection</p></div></div>}
@@ -254,7 +254,7 @@ function PlanArchive() {
   return data.state.studyPlans.length ? <div className="premium-archive">{data.state.studyPlans.map(plan => <Link key={plan.id} to={`/premium/plans/${plan.id}`}><div><strong>{plan.company} · {plan.level}</strong><p>{plan.weeks} weeks · {plan.tasks.filter(t => planTaskComplete(t, plan, data.state)).length}/{plan.tasks.length} complete</p></div><ArrowRight size={16} /></Link>)}</div> : <Empty title="Room for a realistic schedule" description="A plan connects your preparation actions rather than adding a separate checkbox list." />;
 }
 function PlanReflection({ task, planId, revision }: { task: PlanTask; planId: string; revision: number }) {
-  const { can, act, data, setState, pending, notify } = useStudio(), [note, setNote] = useState(task.note || '');
+  const { can, act, setState, pending, notify } = useStudio(), [note, setNote] = useState(task.note || '');
   const [editingRevision, setEditingRevision] = useState(revision), [dirty, setDirty] = useState(false);
   useEffect(() => { if (!dirty) { setEditingRevision(revision); setNote(task.note || ''); } }, [dirty, revision, task.note]);
   return <form className="plan-reflection" onSubmit={e => { e.preventDefault(); void act(async () => { setState(await request<UserState>(`/api/study-plans/${planId}/reflection`, { taskId: task.id, note, revision: editingRevision })); setDirty(false); notify('Reflection saved to your plan.'); }); }}><label>What would you change next time?<textarea aria-label={`Reflection ${task.id}`} disabled={pending || !can('plan.create')} required minLength={20} maxLength={3000} value={note} onChange={e => { setDirty(true); setNote(e.target.value); }} rows={2} /></label><button className="button secondary small" disabled={pending || !can('plan.create')}>Save reflection</button></form>;
