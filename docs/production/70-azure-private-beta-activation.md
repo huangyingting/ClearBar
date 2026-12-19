@@ -328,3 +328,28 @@ Rollback to `552d33a` is image-only (same schema): restore `release.env` and
 `service.env` from the snapshot, then restart the three units. Sessions
 created by this release carry fields the older strict state schema rejects,
 so roll forward instead once members have used it.
+
+## Release d8db2cf (2026-12-19)
+
+Promoted `d8db2cf02fce94f1e6bb3667fd206fa3b0c178aa`: one-time setup links for the
+first administrator ([72](72-first-administrator.md),
+[#77](https://github.com/huangyingting/HelloInterview/issues/77)).
+
+| Evidence | Value |
+| --- | --- |
+| Successful Application CI run | `50431678540` |
+| CI artifact | `17287346352`, SHA-256 `028a22ab11778614484eaafce31dafbc6ce17bb147b8c0fae55c5560942d11bc` (verified locally and on the guest; the transfer release and tag were deleted) |
+| Runtime image ID | `sha256:1518a92c292a46032fd5c8527184b98a0c67960a92019c058fe1a5e0e3c13948` |
+| Application migrations | 45 (adds `instance_setup_links`) |
+| Rollback snapshot | `/var/backups/interview-studio/pre-d8db2cf` |
+
+Observed after the cutover:
+- Preflight reports 45 migrations and `administrator: true`.
+- All three containers are healthy on `d8db2cf`, with no error lines.
+- `/setup` returns 200 and `GET /api/setup` reports `{"required":false}`.
+- A claim with a made-up token is refused with 409, because setup is complete.
+- `setup-cli.js status` inside the app container agrees, `setup-cli.js link`
+  refuses because an administrator exists, and `instance_setup_links` is empty.
+
+Rollback to `9c95da1` means restoring the image and `release.env`. Migration
+45 only adds an unused table, which the older release ignores.
