@@ -189,6 +189,74 @@ export function InviteClaimPage({ token }: { token: string }) {
   </section>;
 }
 
+/**
+ * The first administrator of a self-hosted install. The page does nothing
+ * without the one-time link the operator mints on the server; its token sits
+ * in the URL fragment, which the browser never sends to the server, and is
+ * removed from the address bar as soon as it is read.
+ */
+export function SetupPage() {
+  const { act, refresh, pending, notify } = useStudio();
+  const navigate = useNavigate();
+  const [required, setRequired] = useState<boolean | null>(null);
+  const [token] = useState(() => typeof window === 'undefined' ? '' : decodeURIComponent(window.location.hash.slice(1)));
+  const [email, setEmail] = useState(''), [name, setName] = useState('');
+  const [password, setPassword] = useState(''), [confirmPassword, setConfirmPassword] = useState('');
+  const [formError, setFormError] = useState('');
+  useEffect(() => {
+    if (window.location.hash) window.history.replaceState(window.history.state, '', window.location.pathname);
+    let active = true;
+    request<{ required: boolean }>('/api/setup').then(result => { if (active) setRequired(result.required); })
+      .catch(cause => { if (active) setFormError(cause instanceof Error ? cause.message : 'Setup status is unavailable.'); });
+    return () => { active = false; };
+  }, []);
+  return <section className="auth-card">
+    <ShieldCheck size={28}/>
+    <h1>Set up this Studio.</h1>
+    {required === null && !formError && <p role="status">Checking this installation…</p>}
+    {formError && <p role="alert">{formError}</p>}
+    {required === false && <>
+      <p>Setup is already complete. Sign in, or ask an administrator for an invitation.</p>
+      <Link className="button secondary" to="/login">Go to sign in</Link>
+    </>}
+    {required && !token && <>
+      <p>This installation has no administrator yet. Creating one needs a one-time setup link from the server, so a fresh install cannot be claimed by whoever finds it first.</p>
+      <p>On the server, run <code>npm run setup:link</code> (or <code>node dist-server/account-admission/setup-cli.js link</code> inside the app container), then open the link it prints. It works once and expires after 30 minutes.</p>
+    </>}
+    {required && token && <form onSubmit={event => {
+      event.preventDefault();
+      setFormError('');
+      if (password !== confirmPassword) { setFormError('Passwords do not match.'); return; }
+      void act(async () => {
+        try {
+          await request('/api/setup', { token, email, name: name.trim() || undefined, password });
+          await refresh();
+          notify('You are the administrator. Turn on two-step verification in Account next.');
+          navigate('/account');
+        } catch (cause) {
+          setFormError(cause instanceof Error ? cause.message : 'Setup could not be completed.');
+          throw cause;
+        }
+      });
+    }}>
+      <p className="fine-print">You become this Studio's administrator. Choose your own password; it is never shown to the server operator.</p>
+      <label>Email address
+        <input required type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)}/>
+      </label>
+      <label>Display name
+        <input maxLength={60} autoComplete="name" value={name} onChange={event => setName(event.target.value)}/>
+      </label>
+      <label>Create password (12–128 characters)
+        <input required type="password" minLength={12} maxLength={128} autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)}/>
+      </label>
+      <label>Confirm password
+        <input required type="password" minLength={12} maxLength={128} autoComplete="new-password" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)}/>
+      </label>
+      <button className="button" disabled={pending || !email.trim() || password.length < 12}>{pending ? 'Creating the administrator…' : 'Create administrator & sign in'}</button>
+    </form>}
+  </section>;
+}
+
 export function RegisterPage() {
   const { data, act, pending, notify } = useStudio();
   const [params] = useSearchParams();

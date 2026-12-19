@@ -68,12 +68,23 @@ Set `DATABASE_URL`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET`,
 `ACCOUNT_ADMISSION_MODE=invitation-only` and `AUTH_MFA_ENCRYPTION_KEY` in the
 process environment. Add complete Google/Facebook credential pairs only for
 providers you intend to enable. Invitations are stored in PostgreSQL;
-`AUTH_INVITED_EMAILS` is an optional static admission list. After the build and
-migration, bootstrap the administrator using private standard input:
+`AUTH_INVITED_EMAILS` is an optional static admission list.
+
+After the build and migration, create the first administrator with a one-time
+setup link. Run this on the server, or inside the app container:
 
 ```bash
-npm run bootstrap:admin -- --email admin@example.com --password-stdin
+npm run setup:link
 ```
+
+It prints `<APP_URL>/setup#<token>`. Open that link, then choose your own email
+address and password. The link expires in 30 minutes, works once and only
+while no administrator exists, so an install exposed to the internet cannot be
+claimed by whoever finds it first. See
+[the first-administrator design](docs/production/72-first-administrator.md).
+For unattended provisioning or recovery,
+`npm run bootstrap:admin -- --email admin@example.com --password-stdin` reads
+the password from standard input.
 
 Open **http://127.0.0.1:3000** to sign in with an invited Google account or
 verified password credential, manage invitations at `/admin/invitations` (or

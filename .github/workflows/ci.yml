@@ -37,7 +37,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: npm run test:unit
-      - run: npx tsx --test tests/authjs.test.ts tests/account-admission.test.ts tests/next-runtime.test.ts tests/database.test.ts tests/jobs.test.ts tests/identity-limits.test.ts tests/staff.test.ts tests/privacy.test.ts tests/entitlements.test.ts tests/usage.test.ts tests/managed-ai.test.ts tests/support.test.ts tests/community.test.ts tests/billing.test.ts tests/billing-checkout.test.ts tests/billing-ledger.test.ts tests/billing-payments.test.ts tests/billing-service.test.ts tests/billing-cancellation.test.ts tests/billing-portal.test.ts tests/billing-resumption.test.ts tests/billing-recheckout.test.ts
+      - run: npx tsx --test tests/authjs.test.ts tests/account-admission.test.ts tests/next-runtime.test.ts tests/database.test.ts tests/jobs.test.ts tests/identity-limits.test.ts tests/staff.test.ts tests/privacy.test.ts tests/entitlements.test.ts tests/setup.test.ts tests/usage.test.ts tests/managed-ai.test.ts tests/support.test.ts tests/community.test.ts tests/billing.test.ts tests/billing-checkout.test.ts tests/billing-ledger.test.ts tests/billing-payments.test.ts tests/billing-service.test.ts tests/billing-cancellation.test.ts tests/billing-portal.test.ts tests/billing-resumption.test.ts tests/billing-recheckout.test.ts
       - run: npx playwright install --with-deps chromium
       - run: npm test
       - run: npm run test:container

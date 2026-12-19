@@ -1906,6 +1906,24 @@ export const migrations = [{
         CHECK (blocker_id <> blocked_id)
       );
     `,
+  }, {
+    version: 45,
+    name: 'one-time-instance-setup-links',
+    sql: `
+      -- Only a hash is stored. A link is minted by the server operator from
+      -- the host, works once, expires quickly, and only while no administrator
+      -- exists, so a fresh install exposed to the internet cannot be claimed
+      -- by whoever finds it first.
+      CREATE TABLE instance_setup_links (
+        token_hash TEXT PRIMARY KEY CHECK (token_hash ~ '^[A-Za-z0-9_-]{43}$'),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+        expires_at TIMESTAMPTZ NOT NULL,
+        consumed_at TIMESTAMPTZ,
+        consumed_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+        CHECK (expires_at > created_at AND expires_at <= created_at + interval '24 hours'),
+        CHECK (consumed_at IS NULL OR consumed_at >= created_at)
+      );
+    `,
 }] as const;
 
 function checksum(sql: string) { return createHash('sha256').update(sql).digest('hex'); }

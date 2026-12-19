@@ -101,6 +101,8 @@ service with defined recovery and support commitments.
 | [67 - Next.js standalone release](67-next-standalone-release.md) | Sanitized standalone artifact, Next-only application container, retained worker entrypoints, authenticated restart/encrypted-restore acceptance and zero-legacy source cleanup; operated activation is recorded in 70 | Platform, full-stack and operations |
 | [69 - Editorial product workspace](69-editorial-product-workspace.md) | Distinctive product UI, self-hosted typography, migration 42 marker-only demo cleanup, preserved training content, password-only admission, gated community publishing and compiled account email delivery | Product, full-stack and operations |
 | [70 - Azure private-beta activation](70-azure-private-beta-activation.md) | Exact-CI-artifact activation, migration 42, CLI-only owner credentials, manual invitations, supervised runtime, live browser evidence and fail-closed rollback | Platform, identity and operations |
+| [71 - Owner approvals](71-owner-approvals.md) | Approved managed AI provider, prompts, consent, allowance and community decisions, with amendments | Owner, platform and product |
+| [72 - First administrator](72-first-administrator.md) | One-time setup links for an internet-exposed install: operator-minted, fragment-borne, single-use and atomic, with no generated credentials | Identity and operations |
 
 Read 01 and 07 for prioritization; use 02 as the technical foundation, then the
 relevant feature specification. The roadmap's work-package IDs are intended to

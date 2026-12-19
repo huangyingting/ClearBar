@@ -26,6 +26,7 @@ const CommunityPage = lazy(() => import('./screens/Community').then(module => ({
 const AccountPage = lazy(() => import('./screens/Identity').then(module => ({ default: module.ManagedAccountPage })));
 const AuthPage = lazy(() => import('./screens/Identity').then(module => ({ default: module.ManagedAuthPage })));
 const InviteClaimPage = lazy(() => import('./screens/Identity').then(module => ({ default: module.InviteClaimPage })));
+const SetupPage = lazy(() => import('./screens/Identity').then(module => ({ default: module.SetupPage })));
 const RegisterPage = lazy(() => import('./screens/Identity').then(module => ({ default: module.RegisterPage })));
 const VerifyEmailPage = lazy(() => import('./screens/Identity').then(module => ({ default: module.VerifyEmailPage })));
 const ForgotPasswordPage = lazy(() => import('./screens/Identity').then(module => ({ default: module.ForgotPasswordPage })));
@@ -66,7 +67,7 @@ export function App() {
   const path=location.pathname,address=parseStudioAddress(path,location.search),{segments}=address;
   const screenPath=address.detail?JSON.stringify([path,address.detail.kind,address.detail.id,address.detail.track ?? '']):segments[0]==='community'&&segments[1]==='post'?`${path}${location.search}`:path;
   const screenFocus=useScreenFocus(screenPath,data.user?.id,!loading&&!error);
-  const isLanding=path==='/'&&!data.user,isAuth=['login','auth','register','invite','forgot-password','reset-password','verify-email'].includes(segments[0]);
+  const isLanding=path==='/'&&!data.user,isAuth=['login','auth','register','invite','setup','forgot-password','reset-password','verify-email'].includes(segments[0]);
   const publicLayout=isLanding||isAuth||!data.user&&['pricing','premium','aboutus','terms','privacy','security','evaluation'].includes(segments[0]);
   useEffect(()=>{document.documentElement.dataset.theme=theme;localStorage.setItem('studio-theme',theme);},[theme]);
   useEffect(()=>{setMobileOpen(false);window.scrollTo(0,0);if(segments[0]==='learn')setLearnOpen(true);if(segments[0]==='practice')setPracticeOpen(true);if(segments[0]==='community')setCommunityOpen(true);document.title=`${segments[0]?segments[0][0].toUpperCase()+segments[0].slice(1).replaceAll('-',' '):'Your next chapter'} · Interview Studio`;},[screenPath]);
@@ -81,6 +82,7 @@ export function App() {
   else if(segments[0]==='dashboard')content=data.user?<Dashboard/>:<AuthPrompt/>;
   else if(segments[0]==='login'||segments[0]==='auth'&&segments.length===1)content=<AuthPage/>;
   else if(segments[0]==='invite'&&segments[1])content=<InviteClaimPage token={segments[1]} key={path}/>;
+  else if(segments[0]==='setup'&&segments.length===1)content=<SetupPage/>;
   else if(segments[0]==='register')content=<RegisterPage key={`${path}${location.search}`}/>;
   else if(segments[0]==='forgot-password')content=<ForgotPasswordPage/>;
   else if(segments[0]==='reset-password'&&segments[1])content=<ResetPasswordPage token={segments[1]} key={path}/>;

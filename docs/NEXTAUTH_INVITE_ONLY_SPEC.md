@@ -186,6 +186,20 @@ Instead, only the deployment operator with host/container shell access to the ap
   3. **Idempotent Atomic Upsert**: Inside a single Prisma `$transaction`, `bootstrapAdmin()` creates or promotes the `User` (`role = "Admin"`, `status = "active"`, `emailVerified = now`), upserts `PasswordCredential` (`passwordHash`, `passwordChangedAt = now`), and records an `AuditLog` (`system.admin.bootstrap`, `source: "cli"`).
   4. **Subsequent Invitations via Admin Console**: Once bootstrapped via the deployment script, the Admin signs in at `/login` and issues one-time invitation links at `/admin/invitations` (`POST /api/admin/invitations`).
 
+**HelloInterview variant (2026-12-19): an operator-minted one-time setup link.**
+HelloInterview keeps the CLI as the only authority but lets the owner choose
+their password in the browser:
+- `npm run setup:link`, run on the host, mints a single-use token that lasts 30
+  minutes and works only while no administrator exists, and prints
+  `/setup#<token>`.
+- The token travels in the URL fragment and only its hash is stored.
+- `POST /api/setup` consumes it atomically and refuses everything once an
+  administrator exists.
+
+Invariant 1 then reads: no HTTP route can create an administrator without an
+existing administrator session or a link minted on the server. See
+`docs/production/72-first-administrator.md`.
+
 ### Flow 1: Admin Invitation Lifecycle
 1. **Create (`createAccountInvitation`)**:
    - Normalizes email (`normalizeAccountEmail`), validates syntax, and runs `expirePendingInvitations(now)`.

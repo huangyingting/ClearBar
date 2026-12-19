@@ -3,6 +3,7 @@ import { ManagedAiConfigurationError } from '../ai/config';
 import { AuthConfigurationError, configuredSocialProviders } from '../auth/config';
 import { communityParticipationEnabled, peerPracticeEnabled } from '../next/capabilities';
 import { loadAccountMailSender } from '../account-admission/mail-config';
+import { administratorExists } from '../account-admission/setup';
 import { prismaConnection } from '../db/prisma';
 import { assertDatabaseVersion } from '../db/migrations';
 import { inspectMaintainedJobs } from '../jobs';
@@ -28,8 +29,11 @@ export async function runServicePreflight(config: ServicePreflightConfig = loadS
     if (typeof migration?.count !== 'number' || typeof migration.latest !== 'number') {
       throw new Error('Migration statistics are unavailable.');
     }
+    // Serving without an administrator is allowed: the operator then mints a one-time setup link.
+    const administrator = await administratorExists(db);
     return {
       event: 'service.preflight.ready',
+      ...(administrator ? {} : { setup: 'No administrator exists yet. Run npm run setup:link on the server for a one-time link to create one.' }),
       mode: 'service',
       listener: { loopback: ['127.0.0.1', '::1', 'localhost'].includes(config.host), port: config.port },
       trustedProxyCount: config.trustedProxies.length,
@@ -55,6 +59,7 @@ export async function runServicePreflight(config: ServicePreflightConfig = loadS
         community: communityParticipationEnabled() ? 'managed' : 'read-only',
         peerPractice: peerPracticeEnabled(),
         accountEmail: Boolean(loadAccountMailSender()),
+        administrator,
       },
     };
   } finally {

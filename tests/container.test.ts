@@ -139,7 +139,10 @@ test('Next standalone release is hardened and preserves Auth.js-owned state thro
     contactProtocol: 'https:',
     noDurability: true,
   });
-  assert.deepEqual(preflightResult.features, { ai: false, billing: false, community: 'read-only', peerPractice: false, accountEmail: false });
+  assert.deepEqual(preflightResult.features, { ai: false, billing: false, community: 'read-only', peerPractice: false, accountEmail: false, administrator: false });
+  assert.match(preflightResult.setup, /npm run setup:link/, 'A fresh install says how to create its first administrator, without any secret.');
+  const setup = await docker('exec', apiContainer, 'node', 'dist-server/account-admission/setup-cli.js', 'status');
+  assert.deepEqual(JSON.parse(setup.stdout), { event: 'setup.status', required: true });
   assert.equal(preflightResult.mode, 'service');
   assert.equal(preflightResult.listener.loopback, false);
   assert.equal(preflightResult.trustedProxyCount, 1);
