@@ -93,8 +93,10 @@ under `/staff`), and share one-time `/invite/<token>` links; Facebook remains
 link-only from an existing account.
 
 Use `/admin/invitations` to create invitation links. Optional automatic delivery
-requires `ACCOUNT_MAIL_WORKFLOW_ENABLED=true`, a verified `ACCOUNT_MAIL_FROM`,
-`RESEND_API_KEY` and the separately supervised `npm run account-mail:worker`.
+requires `ACCOUNT_MAIL_WORKFLOW_ENABLED=true`, a transport (on the webstack VM,
+the vibewatch/sendmail send API via `SENDMAIL_URL` and `SENDMAIL_TOKEN`;
+otherwise a verified `ACCOUNT_MAIL_FROM` with `RESEND_API_KEY`) and the
+separately supervised `npm run account-mail:worker`.
 Without mail configuration, administrators share the one-time links manually;
 password reset and public-registration verification do not pretend to send mail.
 `COMMUNITY_WRITES_ENABLED=true` enables member publishing only after moderation
