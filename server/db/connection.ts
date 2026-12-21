@@ -25,11 +25,15 @@ export function postgresConnection(connectionString: string, max = 10): Database
   const context = new AsyncLocalStorage<PoolClient>();
   let closing: Promise<void> | undefined;
   pool.on('error', error => console.error('PostgreSQL idle connection failed:', error.name));
-  async function query(sql: string, values: unknown[] = []) {
+  /** Every statement's result; a multi-statement script returns one per statement. */
+  async function statements(sql: string, values: unknown[] = []) {
     const client = context.getStore();
     if (closing && !client) throw new Error('The database is closing.');
     const result: QueryResult<DatabaseRow> | QueryResult<DatabaseRow>[] = await (client ?? pool).query<DatabaseRow>(sql, values);
-    const final = Array.isArray(result) ? result.at(-1) : result;
+    return Array.isArray(result) ? result : [result];
+  }
+  async function query(sql: string, values: unknown[] = []) {
+    const final = (await statements(sql, values)).at(-1);
     if (!final) throw new Error('PostgreSQL returned no statement result.');
     return final;
   }
@@ -42,7 +46,8 @@ export function postgresConnection(connectionString: string, max = 10): Database
       };
     },
     exec: async sql => { await query(postgresParameters(sql)); },
-    executeSql: async (sql, values = []) => ({ rows: (await query(sql, values)).rows }),
+    // Like pg-boss's own adapter, return the rows of every statement of a multi-statement script.
+    executeSql: async (sql, values = []) => ({ rows: (await statements(sql, values)).flatMap(result => result.rows) }),
     async transaction(operation) {
       if (context.getStore()) return operation();
       if (closing) throw new Error('The database is closing.');

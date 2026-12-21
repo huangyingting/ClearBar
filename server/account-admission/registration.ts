@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { ensurePrivateBetaAccess } from '../entitlements/private-beta';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../db/generated/prisma/client';
 import { prismaClient, prismaConnection } from '../db/prisma';
 import { isAccountEmailDeliveryConfigured, sendVerificationEmail } from './email';
 import { buildEmailVerificationUrl } from './links';

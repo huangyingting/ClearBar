@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../db/generated/prisma/client';
 import { prismaClient } from '../db/prisma';
 import { sendInvitationEmail, type EmailDeliveryResult } from './email';
 import { buildInvitationAcceptUrl } from './links';

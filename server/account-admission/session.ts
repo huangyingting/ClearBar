@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../db/generated/prisma/client';
 import { authCookieNames, loadAuthSettings } from '../auth/config';
 import { prismaClient } from '../db/prisma';
 import { getPublicAppOrigin } from './links';

@@ -153,7 +153,11 @@ remove them only after an explicit zero-row/owner-approved data check.
 ## Prisma data authority
 
 `prisma/schema.prisma` is introspected from a disposable PostgreSQL database
-after applying the complete checksum-controlled migration history. Prisma
+after applying the complete checksum-controlled migration history.
+Since Prisma 7 the client is generated into `server/db/generated/prisma`
+(git-ignored; `npm run prisma:generate`), the CLI reads its connection URL from
+`prisma.config.ts`, and queries run through `@prisma/adapter-pg` with an
+explicit pool bound (`server/db/prisma.ts`). There is no native query engine. Prisma
 Migrate and `db push` are prohibited for this repository. Schema changes must
 still append a numbered SQL migration, then re-introspect and review the Prisma
 diff.

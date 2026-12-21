@@ -18,6 +18,19 @@ updates:
         update-types: ["patch"]
       minor-updates:
         update-types: ["minor"]
+        # Stripe changes its pinned API version in minor releases; billing pins
+        # stripe@23.0.0 / 2026-09-30.endive (docs/production/14), so upgrade it on purpose.
+        exclude-patterns: ["stripe"]
+    ignore:
+      - dependency-name: "stripe"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      # Types follow the Node.js runtime line (24 LTS), not the newest Node.js.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # TypeScript 7 is the native compiler without the JavaScript API that
+      # editors and tooling load; revisit when they support it.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
     open-pull-requests-limit: 10
     labels: ["dependencies", "automated"]
     commit-message:

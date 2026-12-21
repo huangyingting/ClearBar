@@ -2,6 +2,7 @@ import { createHmac } from 'node:crypto';
 import { isIP, SocketAddress } from 'node:net';
 import { z } from 'zod';
 import type { Database } from '../db/connection';
+import { databaseErrorCode } from '../db/errors';
 import { HttpError } from '../http-error';
 
 const windowMs = 900000, maximum = 30;
@@ -13,14 +14,6 @@ const decisionSchema = z.object({
   attempts: z.number().int().min(1).max(maximum + 1),
   retry_after: z.coerce.number().int().min(1).max(windowMs / 1000),
 });
-
-function databaseErrorCode(error: unknown) {
-  if (!(error instanceof Error) || !('code' in error) || typeof error.code !== 'string') return null;
-  if (error.code !== 'P2010') return error.code;
-  if (!('meta' in error) || !error.meta || typeof error.meta !== 'object' ||
-    !('code' in error.meta) || typeof error.meta.code !== 'string') return error.code;
-  return error.meta.code;
-}
 
 export function networkAddress(value: string) {
   const family = isIP(value);
