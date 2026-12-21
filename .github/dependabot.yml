@@ -1,8 +1,9 @@
 version: 2
 
 # Every update targets dev and reaches main only through a dev -> main release.
-# Security updates are opened regardless of the schedule; the "Route Dependabot
-# pull requests to dev" workflow moves them from main to dev.
+# Security updates are opened against main regardless of the schedule; the
+# hourly "Route Dependabot pull requests to dev" workflow moves them to dev.
+# Commit titles read "chore(deps): ...", "chore(deps-dev): ..." or "ci(deps): ...".
 updates:
   - package-ecosystem: "npm"
     directory: "/"
@@ -20,7 +21,7 @@ updates:
     open-pull-requests-limit: 10
     labels: ["dependencies", "automated"]
     commit-message:
-      prefix: "chore(deps)"
+      prefix: "chore"
       include: "scope"
 
   - package-ecosystem: "github-actions"
@@ -34,7 +35,7 @@ updates:
     open-pull-requests-limit: 5
     labels: ["dependencies", "ci", "automated"]
     commit-message:
-      prefix: "chore(ci)"
+      prefix: "ci"
       include: "scope"
 
   - package-ecosystem: "docker"
@@ -45,8 +46,12 @@ updates:
       day: "monday"
       time: "08:00"
       timezone: "UTC"
+    # Stay on the Node.js LTS line; odd-numbered majors are never LTS.
+    ignore:
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
     open-pull-requests-limit: 3
     labels: ["dependencies", "automated"]
     commit-message:
-      prefix: "chore(docker)"
+      prefix: "chore"
       include: "scope"
