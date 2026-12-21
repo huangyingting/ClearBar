@@ -1,0 +1,43 @@
+name: Route Dependabot pull requests to dev
+
+# Version updates already target dev (.github/dependabot.yml), but Dependabot
+# opens security updates against the default branch. Move those to dev too, so
+# every change reaches main through a dev -> main release.
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Existing Dependabot pull request to retarget to dev
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  route:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.user.login == 'dependabot[bot]' &&
+       github.event.pull_request.base.ref == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # No checkout: this job never runs code from the pull request.
+      - name: Retarget to dev
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ inputs.pr_number || github.event.pull_request.number }}
+        run: |
+          set -Eeuo pipefail
+          author="$(gh pr view "$PR_NUMBER" --json author --jq '.author.login')"
+          base="$(gh pr view "$PR_NUMBER" --json baseRefName --jq '.baseRefName')"
+          if [ "$author" != "app/dependabot" ] && [ "$author" != "dependabot[bot]" ] || [ "$base" != "main" ]; then
+            echo "Not a Dependabot pull request targeting main; no change."
+            exit 0
+          fi
+          gh pr edit "$PR_NUMBER" --base dev

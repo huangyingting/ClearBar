@@ -1,13 +1,19 @@
 name: Application CI
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
+    branches: [main, dev]
+    # edited reruns the gate when a pull request's base branch changes.
+    types: [opened, synchronize, reopened, edited]
+  workflow_dispatch:
 permissions:
   contents: read
+# Superseded pull request runs are cancelled; pushes to dev and main always
+# finish, because a passing main run is what publishes a release.
 concurrency:
   group: application-ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -60,3 +66,29 @@ jobs:
           path: |
             test-results/
             playwright-report/
+
+  # The single required status check on main (.github/branch-protection.json).
+  summary:
+    name: CI summary
+    runs-on: ubuntu-latest
+    needs: [verify]
+    if: ${{ always() }}
+    steps:
+      - name: Require every gate, and dev as the only source for main
+        env:
+          VERIFY: ${{ needs.verify.result }}
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          echo "Build, unit, PostgreSQL, browser and container tests: $VERIFY" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$VERIFY" != "success" ]; then
+            echo "The verify job did not pass." >&2
+            exit 1
+          fi
+          if [ "$EVENT_NAME" = "pull_request" ] && [ "$BASE_REF" = "main" ] && { [ "$HEAD_REF" != "dev" ] || [ "$HEAD_REPO" != "$REPOSITORY" ]; }; then
+            echo "Pull requests to main must come from this repository's dev branch." >&2
+            exit 1
+          fi

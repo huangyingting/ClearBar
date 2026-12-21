@@ -564,6 +564,11 @@ PostgreSQL and Auth.js fixtures, verifies the non-root container, rehearses an
 encrypted PostgreSQL dump/restore, and uploads compiled release artifacts.
 Actions and container base images are pinned; no live provider keys are required.
 
+Work lands on `dev`; `main` accepts only pull requests from `dev` that pass the
+`CI summary` check. Each passing `main` push publishes a `vX.Y.Z` GitHub release
+carrying the tested artifact. Dependabot targets `dev`. See
+[branches and releases](docs/production/74-branches-and-releases.md).
+
 ```bash
 docker build -t interview-studio:staging .
 # Inject private POSTGRES_PASSWORD, DATABASE_URL and Auth.js settings through the environment.

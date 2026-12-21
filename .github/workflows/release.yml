@@ -1,0 +1,130 @@
+name: Release
+
+# A passing Application CI run on a main push publishes a semantic-version
+# GitHub release with the exact compiled artifact that CI tested, plus its
+# SHA-256. Deployment to the operated VM stays a separate, owner-approved step
+# (docs/production/74-branches-and-releases.md).
+on:
+  workflow_run:
+    workflows: ["Application CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Main commit SHA to release (defaults to the current main)
+        required: false
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Resolve the main commit and its passing CI run
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          CI_RUN: ${{ github.event.workflow_run.id }}
+          CI_SHA: ${{ github.event.workflow_run.head_sha }}
+          INPUT_SHA: ${{ inputs.sha }}
+        run: |
+          set -Eeuo pipefail
+          current="$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq '.object.sha')"
+          if [ "$EVENT_NAME" = "workflow_run" ]; then
+            sha="$CI_SHA"; run="$CI_RUN"
+          else
+            sha="${INPUT_SHA:-$current}"
+            run="$(gh run list --workflow ci.yml --branch main --event push --commit "$sha" --json databaseId,conclusion \
+              --jq 'map(select(.conclusion == "success")) | .[0].databaseId // empty')"
+          fi
+          if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || [ -z "$run" ]; then
+            echo "No passing main push CI run was found for the requested commit." >&2
+            exit 1
+          fi
+          if [ "$sha" != "$current" ]; then
+            echo "Superseded main commit; the newer push publishes its own release."
+            exit 0
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the release commit and tags
+        if: steps.resolve.outputs.sha != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.resolve.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js 24
+        if: steps.resolve.outputs.sha != ''
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+
+      - name: Compute the release tag
+        if: steps.resolve.outputs.sha != ''
+        id: version
+        env:
+          SHA: ${{ steps.resolve.outputs.sha }}
+        run: echo "tag=$(node scripts/release-version.ts "$SHA")" >> "$GITHUB_OUTPUT"
+
+      - name: Package the tested artifact
+        if: steps.resolve.outputs.sha != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ steps.resolve.outputs.sha }}
+          RUN: ${{ steps.resolve.outputs.run }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -Eeuo pipefail
+          gh run download "$RUN" --name "compiled-release-$SHA" --dir release-artifact
+          entries="$(find release-artifact -mindepth 1 -maxdepth 1 -printf '%f\n' | LC_ALL=C sort | tr '\n' ' ')"
+          if [ "$entries" != ".next dist-server package-lock.json package.json " ]; then
+            echo "Unexpected artifact entries: $entries" >&2
+            exit 1
+          fi
+          (cd release-artifact && zip -qr "../clearbar-$TAG.zip" .)
+          sha256sum "clearbar-$TAG.zip" > "clearbar-$TAG.zip.sha256"
+          cat "clearbar-$TAG.zip.sha256"
+
+      - name: Publish the GitHub release
+        if: steps.resolve.outputs.sha != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ steps.resolve.outputs.sha }}
+          RUN: ${{ steps.resolve.outputs.run }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -Eeuo pipefail
+          if gh release view "$TAG" --json tagName >/dev/null 2>&1; then
+            echo "Release $TAG already exists."
+            exit 0
+          fi
+          if [ "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq '.object.sha')" != "$SHA" ]; then
+            echo "Main advanced before publication; skipping the superseded release."
+            exit 0
+          fi
+          notes="Built and tested by Application CI run $RUN on commit $SHA. Deploy clearbar-$TAG.zip after checking it against clearbar-$TAG.zip.sha256."
+          gh release create "$TAG" --target "$SHA" --title "$TAG" --notes "$notes" --generate-notes --latest \
+            "clearbar-$TAG.zip" "clearbar-$TAG.zip.sha256"
+          echo "Published $TAG for $SHA." >> "$GITHUB_STEP_SUMMARY"

@@ -104,6 +104,7 @@ service with defined recovery and support commitments.
 | [71 - Owner approvals](71-owner-approvals.md) | Approved managed AI provider, prompts, consent, allowance and community decisions, with amendments | Owner, platform and product |
 | [72 - First administrator](72-first-administrator.md) | One-time setup links for an internet-exposed install: operator-minted, fragment-borne, single-use and atomic, with no generated credentials | Identity and operations |
 | [73 - Full code review](73-code-review-2026-12.md) | Security, correctness, dead-code and documentation review: trusted-proxy rate-limit keys, framing and permissions headers, one-year HSTS, interview deletion, and remaining hardening items | Security, platform and product |
+| [74 - Branches and releases](74-branches-and-releases.md) | `dev` and protected `main`, Dependabot to `dev`, automatic semantic releases with the tested artifact, and how a release is promoted | Engineering and operations |
 
 Read 01 and 07 for prioritization; use 02 as the technical foundation, then the
 relevant feature specification. The roadmap's work-package IDs are intended to
