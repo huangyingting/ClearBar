@@ -1,10 +1,13 @@
+// The client is generated into the repository (git-ignored) by npm run prisma:generate.
+// Queries run through @prisma/adapter-pg (server/db/prisma.ts); the CLI reads the
+// connection URL from prisma.config.ts.
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../server/db/generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.

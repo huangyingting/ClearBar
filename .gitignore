@@ -13,3 +13,4 @@ playwright-report/
 .reference/
 *.log
 *.tsbuildinfo
+server/db/generated/

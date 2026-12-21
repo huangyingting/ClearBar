@@ -1,3 +1,4 @@
+import { databaseErrorCode } from '../db/errors';
 import { HttpError } from '../http-error';
 
 export function routeError(error: unknown, event: string) {
@@ -9,11 +10,11 @@ export function routeError(error: unknown, event: string) {
   }
   // Messages can quote user input, so only structural facts are logged: the
   // error class, a PostgreSQL code and constraint, and where it was thrown.
-  const detail = error instanceof Error ? error as Error & { code?: unknown; constraint?: unknown } : undefined;
+  const detail = error instanceof Error ? error as Error & { constraint?: unknown } : undefined, code = databaseErrorCode(error);
   console.error(JSON.stringify({
     event,
     reason: detail?.name ?? 'unknown',
-    ...typeof detail?.code === 'string' ? { code: detail.code } : {},
+    ...code ? { code } : {},
     ...typeof detail?.constraint === 'string' ? { constraint: detail.constraint } : {},
     ...detail?.stack ? { at: detail.stack.split('\n').find(line => line.trimStart().startsWith('at '))?.trim().slice(0, 200) } : {},
   }));

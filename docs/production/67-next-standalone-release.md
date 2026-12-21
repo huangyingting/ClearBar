@@ -38,7 +38,7 @@ other runtime data from entering the artifact.
 The root Dockerfile and `deploy/azure-vm/Dockerfile.release` both:
 
 - use the digest-pinned Node 24 Bookworm slim image;
-- install the OpenSSL runtime required by the generated Prisma engine;
+- need no system packages: Prisma 7 queries through `@prisma/adapter-pg` without a native engine;
 - run as UID 1000 with a read-only-compatible filesystem;
 - omit Vite, tsx, TypeScript, esbuild, Prisma CLI and source files;
 - start `node server.js` from the standalone root;

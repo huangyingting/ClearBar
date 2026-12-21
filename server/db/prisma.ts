@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { PrismaClient } from '@prisma/client';
-import type { Prisma } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from './generated/prisma/client';
+import type { Prisma } from './generated/prisma/client';
 import type { Database, DatabaseRow } from './connection';
 import { postgresConnection, postgresParameters } from './connection';
 
@@ -12,32 +13,37 @@ const globalPrisma = globalThis as typeof globalThis & {
 };
 const transactionContext = new AsyncLocalStorage<Prisma.TransactionClient>();
 
-function normalizePrismaDatabaseUrl(rawUrl: string): string {
+/**
+ * The schema Prisma qualifies model queries with. Raw SQL follows the
+ * connection's search_path, which test fixtures set through the URL's
+ * `options=-c search_path=...`; model queries need the same schema named.
+ */
+function prismaSchema(rawUrl: string) {
   try {
     const parsed = new URL(rawUrl);
-    if (!parsed.searchParams.has('schema')) {
-      const options = parsed.searchParams.get('options') ?? '';
-      const match = options.match(/search_path=([A-Za-z0-9_]+)/);
-      if (match?.[1]) {
-        parsed.searchParams.set('schema', match[1]);
-      }
-    }
-    return parsed.href;
+    return parsed.searchParams.get('schema') ?? (parsed.searchParams.get('options') ?? '').match(/search_path=([A-Za-z0-9_]+)/)?.[1];
   } catch {
-    return rawUrl;
+    return undefined;
   }
 }
 
 export function prismaClient() {
-  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required for Prisma database access.');
-  const url = normalizePrismaDatabaseUrl(process.env.DATABASE_URL);
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error('DATABASE_URL is required for Prisma database access.');
   if (globalPrisma.studioPrisma && globalPrisma.studioPrismaUrl !== url) {
     void globalPrisma.studioPrisma.$disconnect().catch(() => {});
     delete globalPrisma.studioPrisma;
   }
   if (!globalPrisma.studioPrisma) {
+    // Prisma 7 queries through node-postgres. Its pool has no connect timeout by
+    // default, so set the same bounds as the application's own pool.
+    const schema = prismaSchema(url);
+    const adapter = new PrismaPg(
+      { connectionString: url, max: 10, connectionTimeoutMillis: 5000, idleTimeoutMillis: 30000 },
+      schema ? { schema } : undefined,
+    );
     globalPrisma.studioPrisma = new PrismaClient({
-      datasources: { db: { url } },
+      adapter,
       log: process.env.NODE_ENV === 'development' ? ['warn', 'error'] : [],
     });
     globalPrisma.studioPrismaUrl = url;
