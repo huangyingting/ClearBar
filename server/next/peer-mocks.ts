@@ -12,6 +12,7 @@ import { rubricById, rubricFor } from '../../shared/rubrics';
 import type { Assessment, Whiteboard } from '../../shared/types';
 import type { Database } from '../db/connection';
 import { HttpError } from '../http-error';
+import { whiteboardSchema } from '../whiteboard-schema';
 import { assertPeerPractice } from './capabilities';
 import { checked, checkedPeerReview, iso, json, memberOperation } from './network';
 
@@ -26,10 +27,6 @@ const slotSchema = z.strictObject({
   labelConsent: z.boolean(),
 });
 const messageSchema = z.strictObject({ text: z.string().trim().min(1).max(2000) });
-const boardSchema = z.strictObject({
-  nodes: z.array(z.strictObject({ id: z.string().trim().min(1).max(80), label: z.string().trim().min(1).max(80), x: z.number().finite().min(0).max(100), y: z.number().finite().min(0).max(100) })).max(30),
-  edges: z.array(z.tuple([z.string().trim().min(1).max(80), z.string().trim().min(1).max(80)])).max(60),
-});
 const afterSchema = z.coerce.number().int().min(0).max(1_000_000);
 
 type Row = Record<string, unknown>;
@@ -200,11 +197,7 @@ export function postPeerMockMessage(request: Request, id: string, input: unknown
 export function sharePeerMockBoard(request: Request, id: string, input: unknown) {
   assertPeerPractice();
   const sessionId = checked(identifier, id, 'Invalid peer mock.');
-  const board = checked(boardSchema, input, 'Provide bounded whiteboard components and connections.');
-  const ids = new Set(board.nodes.map(node => node.id));
-  if (ids.size !== board.nodes.length || board.edges.some(([from, to]) => from === to || !ids.has(from) || !ids.has(to))) {
-    throw new HttpError(400, 'Whiteboard connections must join two distinct existing components.');
-  }
+  const board = checked(whiteboardSchema, input, 'Provide bounded whiteboard components whose connections join two distinct existing components once.');
   return memberOperation(request, true, async (db, session) => {
     const { row, role } = await participant(db, session.userId, sessionId, true);
     if (role !== 'candidate' || !usesWhiteboard(String(row.track))) throw new HttpError(403, 'Only the candidate in a design interview shares a whiteboard.');

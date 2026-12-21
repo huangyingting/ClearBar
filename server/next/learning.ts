@@ -3,7 +3,8 @@ import { z } from 'zod';
 import type { Capability } from '../../shared/access';
 import { companies, getTrack, levels, problems, quizQuestions, quizTopics, tracks } from '../../shared/catalog';
 import { assessAnswer, courseCompletion } from '../../shared/domain';
-import { assessEvidence, attemptEvidenceText, projectEvidenceText, sessionAssessment } from '../../shared/assessment';
+import { assessEvidence, attemptEvidenceText, projectEvidenceText, sessionAssessment, whiteboardText } from '../../shared/assessment';
+import { boardIssue } from '../../shared/whiteboard';
 import { recordMockTurn } from '../../shared/interview';
 import { aiCollaborationRubric } from '../../shared/rubrics';
 import { courses } from '../../shared/courses';
@@ -29,6 +30,7 @@ import { prismaConnection } from '../db/prisma';
 import { StateRepository } from '../db/state-repository';
 import { Entitlements } from '../entitlements';
 import { HttpError } from '../http-error';
+import { diagramEdgesSchema, diagramNodesSchema, whiteboardSchema } from '../whiteboard-schema';
 import { digest, encodePayload } from '../jobs/schema';
 import { nextAiCapability } from './ai';
 import { assertAccountSession } from './identity';
@@ -69,12 +71,6 @@ const storySchema = z.strictObject({
   tags: z.array(z.string().trim().min(1).max(40)).max(8).optional().default([]),
   revision: revision.optional().default(0),
 });
-const diagramNodeSchema = z.strictObject({
-  id: z.string().trim().min(1).max(80),
-  label: z.string().trim().min(1).max(80),
-  x: z.number().finite().min(0).max(100),
-  y: z.number().finite().min(0).max(100),
-});
 const attemptSchema = z.strictObject({
   id: z.string().trim().min(1).max(80).optional(),
   revision: revision.optional().default(0),
@@ -82,9 +78,8 @@ const attemptSchema = z.strictObject({
   level: z.enum(levels),
   answer: z.string().trim().max(20000).optional().default(''),
   code: z.string().trim().max(40000).optional().default(''),
-  nodes: z.array(diagramNodeSchema).max(30).optional().default([]),
-  edges: z.array(z.tuple([z.string().trim().min(1).max(80), z.string().trim().min(1).max(80)])).max(60)
-    .optional().default([]),
+  nodes: diagramNodesSchema.optional().default([]),
+  edges: diagramEdgesSchema.optional().default([]),
   elapsed: z.number().finite().min(0).max(86400).optional().default(0),
 });
 const mockSchema = z.strictObject({
@@ -99,10 +94,7 @@ const mockDraftSchema = z.strictObject({
   revision,
   answer: z.string().trim().max(8000),
   integrity: z.strictObject({ pastes: z.number().int().min(0).max(10000), focusLosses: z.number().int().min(0).max(10000) }).optional(),
-  board: z.strictObject({
-    nodes: z.array(diagramNodeSchema).max(30),
-    edges: z.array(z.tuple([z.string().trim().min(1).max(80), z.string().trim().min(1).max(80)])).max(60),
-  }).optional(),
+  board: whiteboardSchema.optional(),
 });
 const customQuizSchema = z.strictObject({
   title: z.string().trim().min(3).max(100),
@@ -330,13 +322,8 @@ export async function saveAttempt(request: Request, input: unknown) {
   const value = checked(attemptSchema, input, 'Provide a bounded practice draft, diagram and saved revision.');
   const problem = problems.find(candidate => candidate.id === value.problemId);
   if (!problem) throw new HttpError(404, 'Practice problem not found.');
-  if (new Set(value.nodes.map(node => node.id)).size !== value.nodes.length) {
-    throw new HttpError(400, 'Diagram node IDs must be unique.');
-  }
-  const nodeIds = new Set(value.nodes.map(node => node.id));
-  if (value.edges.some(([from, to]) => from === to || !nodeIds.has(from) || !nodeIds.has(to))) {
-    throw new HttpError(400, 'An edge must connect two existing nodes.');
-  }
+  const issue = boardIssue(value.nodes, value.edges);
+  if (issue) throw new HttpError(400, issue);
   const id = value.id ?? randomUUID();
   const draft: Attempt = {
     id,
@@ -394,7 +381,7 @@ export async function evaluateAttempt(request: Request, id: string, input: unkno
     if (!problem) throw new Error('The saved practice problem is unavailable.');
     const entitlements = new Entitlements(db);
     if (problem.premium) await entitlements.assert(session.userId, 'practice.premium.create');
-    const answer = [attempt.answer, attempt.code, attempt.nodes.map(node => node.label).join(', ')].join('\n');
+    const answer = [attempt.answer, attempt.code, whiteboardText(attempt)].join('\n');
     if (answer.trim().length < 30) {
       throw new HttpError(400, 'Add at least 30 characters of explanation or code before requesting feedback.');
     }
@@ -466,12 +453,7 @@ export async function saveMockDraft(request: Request, id: string, input: unknown
     }
     if (value.board) {
       const problem = problems.find(candidate => candidate.id === session.problemId);
-      const ids = new Set(value.board.nodes.map(node => node.id));
       if (!problem || !usesWhiteboard(problem.track)) throw new HttpError(400, 'This interview discipline does not use a whiteboard.');
-      if (ids.size !== value.board.nodes.length || value.board.edges.some(([from, to]) => from === to || !ids.has(from) || !ids.has(to))
-        || new Set(value.board.edges.map(edge => edge.join('\u0000'))).size !== value.board.edges.length) {
-        throw new HttpError(400, 'Whiteboard connections must join two distinct existing components once.');
-      }
       session.board = value.board;
     }
     session.draft = value.answer;

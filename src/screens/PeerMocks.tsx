@@ -12,7 +12,7 @@ import { Select } from '../components/Select';
 import { ContentStatus, useContent } from '../content';
 import { Link, useNavigate } from '../navigation';
 import { request, useStudio } from '../store';
-import { Diagram } from './Practice';
+import { WhiteboardCanvas } from '../components/Whiteboard';
 
 const statusLabels: Record<PeerMockStatus, string> = {
   open: 'Waiting for an interviewer', booked: 'Booked', live: 'Room open', missed: 'Missed', completed: 'Rated', cancelled: 'Cancelled', reported: 'Reported',
@@ -135,7 +135,7 @@ function PeerMockRoomPage({ id }: { id: string }) {
         <h2>The brief</h2><p>{room.brief.description}</p><ul>{room.brief.requirements.map(item => <li key={item}>{item}</li>)}</ul>
         {room.guide && <section className="peer-guide" aria-labelledby="peer-guide"><h3 id="peer-guide">Interviewer guide</h3><p className="fine-print">Only you see this. Ask one question at a time; probe what the candidate has not shown yet.</p>
           {room.guide.map(item => <details key={item.id}><summary>{item.title}</summary><p className="fine-print">Bar: {item.expectation}</p><p>Probe: “{item.probe}”</p><p className="fine-print">Watch for: {item.failure}</p></details>)}</section>}
-        {room.board && room.role === 'interviewer' && <p className="mock-board-summary">{whiteboardText(room.board)}</p>}
+        {room.board && room.role === 'interviewer' && <><WhiteboardCanvas board={room.board} readOnly label="Candidate's whiteboard" /><p className="mock-board-summary">{whiteboardText(room.board)}</p></>}
       </aside>
       <section className="panel peer-room" aria-labelledby="peer-room">
         <h2 id="peer-room">Conversation</h2>
@@ -148,7 +148,7 @@ function PeerMockRoomPage({ id }: { id: string }) {
       </section>
     </div>
     {room.role === 'candidate' && usesWhiteboard(room.track) && room.canPost && <section className="panel mock-board" aria-labelledby="peer-board"><div className="section-heading"><h2 id="peer-board">Shared whiteboard</h2><button className="button secondary small" disabled={pending} onClick={() => act(async () => { merge(await request<PeerMockRoom>(`/api/peer-mocks/${id}/board`, board)); boardTouched.current = false; notify('Whiteboard shared with the interviewer.'); })}>Share the board</button></div>
-      <Diagram nodes={board.nodes} edges={board.edges} onNodes={nodes => { boardTouched.current = true; setBoard(current => ({ ...current, nodes })); }} onEdges={edges => { boardTouched.current = true; setBoard(current => ({ ...current, edges })); }} /></section>}
+      <WhiteboardCanvas board={board} label="Shared whiteboard" onChange={next => { boardTouched.current = true; setBoard(next); }} /></section>}
     {room.canRate && (rating ? <RatingForm room={room} onRated={next => { merge(next); setRating(false); notify('Rating submitted. Thank you for interviewing.'); }} />
       : <div className="hero-actions"><button className="button" onClick={() => setRating(true)}>Finish and rate the candidate <ArrowRight size={16} /></button></div>)}
     {room.rating && <section className="panel peer-result" aria-labelledby="peer-rating"><h2 id="peer-rating">The interviewer’s rating</h2>

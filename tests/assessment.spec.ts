@@ -177,18 +177,18 @@ test('a design mock keeps one whiteboard across turns and quotes it as evidence'
   await page.getByRole('button', { name: 'Start mock interview' }).click();
   const board = page.getByRole('region', { name: 'Draw while you explain' });
   await expect(board).toBeVisible();
-  await expect(board.locator('.diagram-node')).toHaveCount(0);
-  await board.getByRole('button', { name: 'Add component' }).click();
-  await expect(board.getByRole('button', { name: 'Move Cache component', exact: true })).toBeVisible();
+  await expect(board.locator('.wb-node')).toHaveCount(0);
+  await board.getByRole('button', { name: 'Add Cache', exact: true }).click();
+  await expect(board.getByRole('button', { name: /^Cache\. / })).toBeVisible();
   await expect(page.getByText('1 of 3 turns')).toBeVisible();
   await page.getByLabel('Mock answer').fill('I would keep the mapping somewhere and return a redirect quickly for every visitor.');
   await page.getByRole('button', { name: 'Save interview draft' }).click();
   await page.reload();
-  await expect(page.getByRole('region', { name: 'Draw while you explain' }).getByRole('button', { name: 'Move Cache component', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Draw while you explain' }).getByRole('button', { name: /^Cache\. / })).toBeVisible();
   await page.getByRole('button', { name: 'Submit and continue' }).click();
   for (const turn of [2, 3]) {
     await expect(page.getByText(`${turn} of 3 turns`)).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Draw while you explain' }).getByRole('button', { name: 'Move Cache component', exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Draw while you explain' }).getByRole('button', { name: /^Cache\. / })).toBeVisible();
     await page.getByLabel('Mock answer').fill('I would keep the mapping somewhere and return a redirect quickly for every visitor.');
     await page.getByRole('button', { name: turn === 3 ? 'Finish interview' : 'Submit and continue' }).click();
   }

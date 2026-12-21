@@ -228,17 +228,15 @@ test('an invited member persists AI course progress, sourced quiz results and an
   await page.getByRole('button', { name: 'Start practice', exact: false }).click();
   await expect(page.getByRole('tab', { name: 'Architecture', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('tab', { name: 'Code editor', exact: true })).toHaveCount(0);
-  await page.getByRole('combobox', { name: 'Diagram component', exact: true }).click();
-  await page.getByRole('option', { name: 'Retriever', exact: true }).click();
-  await page.getByRole('button', { name: 'Add component', exact: false }).click();
-  await expect(page.getByRole('button', { name: 'Move Retriever component', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Add Retriever', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^Retriever\. / })).toBeVisible();
   await page.getByRole('tab', { name: 'Explanation', exact: true }).click();
   const answer = 'Version each source and chunk. Compare hybrid retrieval with lexical search. Recheck tenant permission and authorization before evidence enters a model. Require supported citations or abstain. Evaluate recall, supported answers, freshness, latency, and cost against a search-only baseline.';
   await page.getByRole('textbox', { name: 'Practice explanation', exact: true }).fill(answer);
   await page.getByRole('button', { name: 'Save draft', exact: false }).click();
   await expect(page.locator('.workspace-status')).toHaveText('Saved to your account');
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Move Retriever component', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Retriever\. / })).toBeVisible();
   await page.getByRole('tab', { name: 'Explanation', exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Practice explanation', exact: true })).toHaveValue(answer);
   await page.getByRole('button', { name: 'Get feedback', exact: false }).click();
@@ -247,6 +245,55 @@ test('an invited member persists AI course progress, sourced quiz results and an
   await expect(page.locator('.course-hero')).toContainText('3 of 18 steps complete');
   await page.screenshot({ path: testInfo.outputPath('ai-engineering-course.png'), fullPage: true });
   expect(errors).toEqual([]);
+});
+
+test('the whiteboard places components from the palette and connects them by clicking, dragging or keyboard', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/practice/system-design/short-links');
+  await page.getByRole('button', { name: 'Start practice', exact: false }).click();
+  const board = page.getByRole('group', { name: 'Architecture whiteboard' });
+  const component = (name: string) => board.getByRole('button', { name: new RegExp(`^${name}\\. `) });
+  const connection = (from: string, to: string) => board.getByRole('button', { name: new RegExp(`^Connection ${from} to ${to}`) });
+  // The starter board is the usual request path.
+  await expect(board.locator('.wb-node')).toHaveCount(3);
+  await expect(connection('Client', 'API gateway')).toHaveCount(1);
+
+  // Click a palette item to place it, then rename it in the inspector.
+  await board.getByRole('button', { name: 'Add Cache', exact: true }).click();
+  await board.getByRole('textbox', { name: 'Component label' }).fill('Redis');
+  await expect(component('Redis \\(cache\\)')).toBeVisible();
+
+  // Click the handle of one component, then the component it talks to; label the new connection.
+  const gateway = board.locator('.wb-node').filter({ hasText: 'API gateway' });
+  await gateway.hover();
+  await gateway.locator('.wb-handle').click();
+  await expect(board.getByRole('status')).toContainText('Connecting from API gateway');
+  await component('Redis \\(cache\\)').click();
+  await expect(connection('API gateway', 'Redis')).toHaveCount(1);
+  await board.getByRole('combobox', { name: 'Connection label' }).fill('reads');
+  await expect(connection('API gateway', 'Redis')).toHaveAccessibleName(/, reads\./);
+
+  // Keyboard: C on a component, Enter on the target.
+  await component('Redis \\(cache\\)').focus();
+  await page.keyboard.press('c');
+  await component('Database').focus();
+  await page.keyboard.press('Enter');
+  await expect(connection('Redis', 'Database')).toHaveCount(1);
+
+  // Drag a palette item onto the board, then undo it.
+  const canvas = board.getByLabel('Whiteboard canvas');
+  await board.getByRole('button', { name: 'Add Queue', exact: true }).dragTo(canvas, { targetPosition: { x: 120, y: 60 } });
+  await expect(component('Queue')).toBeVisible();
+  await board.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(component('Queue')).toHaveCount(0);
+
+  await board.getByText('What the examiner reads').click();
+  await expect(board.locator('.wb-text p')).toContainText('API gateway → Redis (reads); Redis → Database.');
+  await page.getByRole('button', { name: 'Save draft', exact: false }).click();
+  await expect(page.locator('.workspace-status')).toHaveText('Saved to your account');
+  await page.reload();
+  await expect(connection('API gateway', 'Redis')).toHaveAccessibleName(/, reads\./);
+  await expect(component('Redis \\(cache\\)')).toBeVisible();
 });
 
 test('an invited member runs all four AI labs and retains independent follow-up course progress', async ({ page }) => {

@@ -1,3 +1,4 @@
+import type { ComponentKind } from './whiteboard';
 import type { SourceId } from './content/sources';
 import type { AccessView } from './access';
 
@@ -284,9 +285,16 @@ export interface Story {
 }
 export interface DiagramNode {
   id: string;
+  kind: ComponentKind;
   label: string;
+  /** Board coordinates of the top-left corner (shared/whiteboard.ts boardSize). */
   x: number;
   y: number;
+}
+export interface DiagramEdge {
+  from: string;
+  to: string;
+  label?: string;
 }
 export interface Attempt {
   id: string;
@@ -295,7 +303,7 @@ export interface Attempt {
   answer: string;
   code: string;
   nodes: DiagramNode[];
-  edges: [string, string][];
+  edges: DiagramEdge[];
   feedback?: Feedback;
   completed: boolean;
   updatedAt: string;
@@ -325,7 +333,7 @@ export interface ExamTurnRecord extends ExamIntegrity {
 /** A design whiteboard: the practice diagram model, shared across an interview's turns. */
 export interface Whiteboard {
   nodes: DiagramNode[];
-  edges: [string, string][];
+  edges: DiagramEdge[];
 }
 export interface MockTurn {
   question: string;
