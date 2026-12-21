@@ -47,9 +47,11 @@ release is skipped.
 
 [`.github/dependabot.yml`](../../.github/dependabot.yml) opens weekly updates
 against `dev` for npm (patch and minor grouped), GitHub Actions and the release
-base image. Dependabot opens security updates against the default branch, so
-the **Route Dependabot pull requests to dev** workflow retargets them to `dev`.
-It never checks out pull request code.
+base image. The base image stays on the Node.js 24 LTS line. Dependabot opens
+security updates against the default branch, so the hourly **Route Dependabot
+pull requests to dev** workflow retargets them to `dev`. It is scheduled rather
+than triggered by `pull_request_target`, which GitHub restricts on public
+repositories, and it never checks out pull request code.
 
 ## Deployment
 
