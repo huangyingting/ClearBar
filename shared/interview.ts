@@ -55,7 +55,6 @@ export function gradeInput(problem: Problem, session: InterviewTranscript) {
 /** A single practice answer for the examiner, as practice feedback sends it. */
 export function practiceInput(problem: Problem, attempt: Pick<Attempt, 'level' | 'answer' | 'code' | 'nodes' | 'edges'>) {
   return { exercise: exerciseBrief(problem), level: attempt.level, answer: attempt.answer, code: attempt.code,
-    nodes: attempt.nodes.map(node => ({ id: node.id, label: node.label })), edges: attempt.edges,
     ...(attempt.nodes.length ? { whiteboard: whiteboardText(attempt) } : {}),
     rubric: rubricBrief(rubricFor(problem.track), attempt.level) };
 }

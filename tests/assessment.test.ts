@@ -6,7 +6,7 @@ import { emptyState } from '../shared/domain';
 import { nextMockQuestion } from '../shared/premium';
 import { remediationFor, rubricFor, rubrics } from '../shared/rubrics';
 import { userStateSchema } from '../server/db/state-schema';
-import type { Feedback, MockSession, MockTurn } from '../shared/types';
+import type { Feedback, MockSession, MockTurn, Whiteboard } from '../shared/types';
 
 const strongDesign = `First, the functional requirements: users can create a short link and users can resolve it. Out of scope: analytics.
 Non-functional: resolution latency under 50 ms at p99 and high availability. I assume 100 million new links per month and 10k reads per second.
@@ -122,8 +122,11 @@ test('assessments persist with feedback while legacy feedback without them stays
 
 test('whiteboard components and connections become quotable solution-design evidence', () => {
   const problem = problems.find(p => p.id === 'short-links')!;
-  const board = { nodes: [{ id: 'c', label: 'Client', x: 5, y: 5 }, { id: 'k', label: 'Cache', x: 40, y: 5 }, { id: 'd', label: 'Database', x: 70, y: 5 }], edges: [['c', 'k'], ['k', 'd'], ['k', 'missing']] as [string, string][] };
-  assert.equal(whiteboardText(board), 'Whiteboard components: Client, Cache, Database.\nWhiteboard connections: Client → Cache; Cache → Database.');
+  const board: Whiteboard = {
+    nodes: [{ id: 'c', kind: 'client', label: 'Client', x: 8, y: 8 }, { id: 'k', kind: 'cache', label: 'Redis', x: 320, y: 8 }, { id: 'd', kind: 'database', label: 'Database', x: 640, y: 8 }],
+    edges: [{ from: 'c', to: 'k' }, { from: 'k', to: 'd', label: 'cache miss' }, { from: 'k', to: 'missing' }],
+  };
+  assert.equal(whiteboardText(board), 'Whiteboard components: Client, Redis (cache), Database.\nWhiteboard connections: Client → Redis; Redis → Database (cache miss).');
   assert.equal(whiteboardText({ nodes: [], edges: [] }), '');
   assert.equal(mockEvidenceText('answer'), 'answer');
   const spoken = 'I would keep the mapping somewhere and return a redirect quickly for every visitor.';

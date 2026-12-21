@@ -34,7 +34,7 @@ test('the interviewer receives the original brief, the transcript, the latest an
 });
 
 test('the examiner grades the whole transcript, and quotes verify against every answer and the final whiteboard', () => {
-  const mock = session({ board: { nodes: [{ id: 'a', label: 'Cache', x: 0, y: 0 }], edges: [] } });
+  const mock = session({ board: { nodes: [{ id: 'a', kind: 'cache', label: 'Cache', x: 0, y: 0 }], edges: [] } });
   for (const answer of ['First, I assume 10k redirects per second at peak and 100 million links a month.',
     'The API is POST /links; a table keyed by code sits behind a cache.', 'To summarize, reads dominate, so the cache absorbs them.']) {
     mock.draft = answer;

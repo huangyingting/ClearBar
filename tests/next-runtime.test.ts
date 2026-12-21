@@ -1189,10 +1189,10 @@ test('Next.js health, readiness, Prisma transactions and visitor bootstrap use t
     answer: 'Use a durable key mapping, an idempotent create operation, and bounded redirects.',
     code: '',
     nodes: [
-      { id: 'api', label: 'API', x: 20, y: 30 },
-      { id: 'db', label: 'Database', x: 70, y: 30 },
+      { id: 'api', kind: 'api-gateway', label: 'API', x: 200, y: 240 },
+      { id: 'db', kind: 'database', label: 'Database', x: 640, y: 240 },
     ],
-    edges: [['api', 'db']],
+    edges: [{ from: 'api', to: 'db', label: 'writes' }],
     elapsed: 180,
     revision: 0,
   };
@@ -1242,7 +1242,7 @@ test('Next.js health, readiness, Prisma transactions and visitor bootstrap use t
   const invalidEdgeAttempt = await saveAttemptRoute(new Request('https://studio.fixture/api/attempts', {
     method: 'POST',
     headers: { Cookie: accountCookies, 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
-    body: JSON.stringify({ ...attemptInput, edges: [['api', 'missing']] }),
+    body: JSON.stringify({ ...attemptInput, edges: [{ from: 'api', to: 'missing' }] }),
   }));
   assert.equal(invalidEdgeAttempt.status, 400);
   const premiumAttempt = await saveAttemptRoute(new Request('https://studio.fixture/api/attempts', {

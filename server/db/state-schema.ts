@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { PracticeProblem, UserState } from '../../shared/types';
+import { diagramEdgesSchema, diagramNodesSchema } from '../whiteboard-schema';
 
 const text = z.string().max(40000);
 const id = z.string().min(1).max(200);
@@ -13,10 +14,7 @@ const assessment = z.strictObject({
     advice: text.max(1000).optional(),
   })).min(1).max(12), judge: z.literal('ai').optional(), scope: z.literal('session').optional(), summary: text.max(2000).optional(),
 });
-const board = z.strictObject({
-  nodes: z.array(z.strictObject({ id, label: text, x: z.number().finite(), y: z.number().finite() })).max(30),
-  edges: z.array(z.tuple([id, id])).max(60),
-});
+const board = z.strictObject({ nodes: diagramNodesSchema, edges: diagramEdgesSchema });
 const seconds = z.number().int().nonnegative().max(31_536_000);
 const integrity = z.strictObject({ pastes: z.number().int().nonnegative().max(10000), focusLosses: z.number().int().nonnegative().max(10000) });
 const feedback = z.strictObject({
@@ -39,8 +37,7 @@ export const userStateSchema: z.ZodType<UserState> = z.strictObject({
   stories: z.array(z.strictObject({ id, title: text, situation: text, task: text, action: text, result: text, tags: z.array(text), revision })).max(100),
   attempts: z.array(z.strictObject({
     id, problemId: id, level, answer: text, code: text,
-    nodes: z.array(z.strictObject({ id, label: text, x: z.number().finite(), y: z.number().finite() })).max(30),
-    edges: z.array(z.tuple([id, id])).max(60), feedback: feedback.optional(),
+    nodes: diagramNodesSchema, edges: diagramEdgesSchema, feedback: feedback.optional(),
     completed: z.boolean(), updatedAt: text, elapsed: z.number().finite().nonnegative(), revision,
   })).max(500),
   quizzes: z.array(z.strictObject({

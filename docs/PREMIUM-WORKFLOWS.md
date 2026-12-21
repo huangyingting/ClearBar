@@ -129,15 +129,49 @@ unchanged.
 
 ### Design whiteboard
 
-System and AI design mocks include the practice diagram editor as a whiteboard.
-It starts empty, so drawing earns credit only when the candidate draws. One board
-evolves across the interview. It is saved with each draft, and each submitted
-turn keeps a snapshot. The server rejects boards outside design disciplines,
-duplicate component IDs, and connections that are duplicated, self-referencing
-or point at missing components. The assessor reads the board as quotable
-sentences ("Whiteboard components: …", "Whiteboard connections: A → B"), so
-drawn components count as solution-design evidence. Managed AI turns receive
-the same text.
+System and AI design mocks, design practice and live peer mocks share one
+whiteboard (`src/components/Whiteboard.tsx`, model in `shared/whiteboard.ts`).
+
+- **Components** come from a fixed palette (client, CDN, load balancer, API
+  gateway, service, worker, database, cache, queue, object storage, search
+  index, model, retriever, vector index, tool executor, or a generic component).
+  Click an item to place it in the next free spot, or drag it onto the board.
+  Each component has an icon for its type and a label the candidate can change,
+  such as "Redis".
+- **Connections** are directed and may carry a short label such as "async".
+  - Click a component's **+** handle, then the component it talks to.
+  - Or drag from the handle to the target.
+  - A dashed line follows the pointer, and Escape or clicking empty board
+    cancels.
+  - A connection and its reverse are drawn side by side.
+- **Editing:** select a component or connection to rename, retype, label,
+  reverse or remove it in the inspector below the board. Undo and redo keep the
+  last 50 changes.
+- **Keyboard:** Tab reaches every component and connection. Arrow keys move a
+  component, and Shift moves it further. C starts a connection and Enter on the
+  target finishes it. Delete removes the selection, and Ctrl/Cmd+Z undoes.
+- **Board size:** coordinates are on a fixed 800×480 board that scales with the
+  page and scrolls sideways on phones. A board holds 30 components and 60
+  connections.
+
+A mock's board starts empty, so drawing earns credit only when the candidate
+draws. One board evolves across the interview. It is saved with each draft, and
+each submitted turn keeps a snapshot. In a live peer mock, the interviewer sees a
+read-only copy of the board the candidate shares.
+
+Every route that accepts a board validates it with one schema
+(`server/whiteboard-schema.ts`). It rejects:
+- unknown component types;
+- positions off the board;
+- duplicate component IDs;
+- connections that loop, repeat, or point at missing components;
+- boards outside the design disciplines.
+
+The assessor reads the board as quotable sentences: "Whiteboard components:
+Client, Redis (cache), …" and "Whiteboard connections: API gateway → Redis
+(reads); …". Drawn components and labelled connections therefore count as
+solution-design evidence. "What the examiner reads", under the board, shows
+that exact text. Managed AI turns receive the same text.
 
 ### Readiness for target interviews
 

@@ -1,4 +1,5 @@
 import { rubricById, rubricFor, type Rubric, type RubricDimension, type RubricSignal } from './rubrics';
+import { componentText } from './whiteboard';
 import type { Assessment, Attempt, BarRating, DimensionAssessment, Level, MockSession, Problem, ProjectWorkspace, Whiteboard } from './types';
 
 const quoteLimit = 240;
@@ -88,9 +89,12 @@ export function assessEvidence(problem: Problem, level: Level, answer: string, r
 /** The whiteboard as quotable sentences, so drawn components count as the candidate's own evidence. */
 export function whiteboardText(board?: Whiteboard) {
   if (!board?.nodes.length) return '';
-  const label = (id: string) => board.nodes.find(node => node.id === id)?.label;
-  const connections = board.edges.map(([from, to]) => label(from) && label(to) ? `${label(from)} → ${label(to)}` : '').filter(Boolean);
-  return [`Whiteboard components: ${board.nodes.map(node => node.label).join(', ')}.`, connections.length ? `Whiteboard connections: ${connections.join('; ')}.` : ''].filter(Boolean).join('\n');
+  const names = new Map(board.nodes.map(node => [node.id, node.label]));
+  const connections = board.edges.flatMap(edge => {
+    const from = names.get(edge.from), to = names.get(edge.to);
+    return from && to ? [`${from} → ${to}${edge.label ? ` (${edge.label})` : ''}`] : [];
+  });
+  return [`Whiteboard components: ${board.nodes.map(componentText).join(', ')}.`, connections.length ? `Whiteboard connections: ${connections.join('; ')}.` : ''].filter(Boolean).join('\n');
 }
 export function attemptEvidenceText(attempt: Pick<Attempt, 'answer' | 'code' | 'nodes' | 'edges'>) {
   return [attempt.answer, attempt.code, whiteboardText(attempt)].filter(Boolean).join('\n');
