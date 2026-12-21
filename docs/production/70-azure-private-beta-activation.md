@@ -421,3 +421,45 @@ Observed after the cutover:
 Rollback: there is no schema change, so restoring `release.env` from the
 snapshot and restarting the services returns to `d8db2cf`. That release lacks
 these security fixes, so roll forward if possible.
+
+## Release v0.2.1 (889be25, 2026-12-21)
+
+The first promotion from an automatic GitHub release
+([74](74-branches-and-releases.md)). The VM downloaded `clearbar-v0.2.1.zip`
+from the release and checked it against the published SHA-256, so no temporary
+transfer release was needed. The release includes:
+- the interview whiteboard with click-to-connect ([#79](https://github.com/huangyingting/ClearBar/issues/79));
+- Prisma 7 with the pg driver adapter;
+- pg-boss 12.43 and Next.js 16.5.3;
+- release images without OpenSSL.
+
+There is no migration.
+
+| Evidence | Value |
+| --- | --- |
+| Release | [v0.2.1](https://github.com/huangyingting/ClearBar/releases/tag/v0.2.1), built by Application CI on `889be256ddee1541adeabcac91810d4035e7c019` |
+| Release asset | `clearbar-v0.2.1.zip`, SHA-256 `c8a0cc0a06639339af5bafff8756a1011e2c2c15a0f9e4e4c1845bcae040ddde` (verified locally and on the guest) |
+| Runtime image ID | `sha256:562745ac5ce85edc45a3ee7b082812291c007e3f9c8d0c518c85cd440dec2b15` |
+| Application migrations | 45 (unchanged) |
+| Rollback snapshot | `/var/backups/interview-studio/pre-889be25` |
+
+Before the cutover, production held no whiteboards, practice diagrams or
+peer-mock boards in the old format (one mock interview, none with a board), so
+nothing needed clearing for the new whiteboard schema. `service.env` was left
+unchanged.
+
+Observed after the cutover:
+- Preflight reports 45 migrations, AI enabled and `administrator: true`.
+- All three containers are healthy on `889be25`, with no error lines. The AI
+  worker reports `gpt-6-luna`.
+- A wrong-password sign-in returns 401, which shows Prisma 7 serving queries
+  through the adapter.
+- `/`, `/login`, `/learn`, `/practice/system-design`, `/practice/code` and
+  `/setup` load in Chromium without CSP violations or page errors.
+- HSTS (one year), `X-Frame-Options: DENY` and the nonce script policy are in
+  place.
+
+Rollback: there is no schema change. Restoring `release.env` from the snapshot
+and restarting the services returns to `dcdab67`. That release predates the
+whiteboard format change, but production holds no boards, so rolling back is
+safe.
