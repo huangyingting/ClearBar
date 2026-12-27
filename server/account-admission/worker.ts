@@ -1,12 +1,42 @@
 import { acknowledgeAccountEmail, claimNextAccountEmail, type ClaimedAccountEmail } from './email';
-import { loadAccountMailSender } from './mail-config';
+import { loadAccountMailSender, type AccountMailSender } from './mail-config';
+
+/**
+ * Hands a claimed message to sendmail's queue. The outbox id is the idempotency
+ * key, so a retried hand-off can never queue a second copy; `sent` here means
+ * sendmail accepted it for delivery (its outcome is in the worker's logs).
+ */
+async function handOffToSendmail(
+  message: ClaimedAccountEmail,
+  config: Extract<AccountMailSender, { provider: 'sendmail' }>,
+  send: typeof fetch,
+  signal?: AbortSignal,
+): Promise<{ status: 'sent' | 'failed' | 'unconfirmed'; error?: string }> {
+  let response: Response;
+  try {
+    response = await send(new URL('/v1/messages', config.url).toString(), {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${config.token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ to: message.to, subject: message.subject, text: message.text, idempotencyKey: `clearbar:${message.id}` }),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
+      redirect: 'error',
+    });
+  } catch {
+    return { status: 'unconfirmed', error: 'sendmail did not acknowledge the hand-off. Reconcile before resending.' };
+  }
+  await response.body?.cancel();
+  if (response.status === 200 || response.status === 202) return { status: 'sent' };
+  return { status: response.status >= 500 || response.status === 408 ? 'unconfirmed' : 'failed',
+    error: `sendmail returned HTTP ${response.status}. Review before resending.` };
+}
 
 export async function deliverAccountEmail(
   message: ClaimedAccountEmail,
-  config: NonNullable<ReturnType<typeof loadAccountMailSender>>,
+  config: AccountMailSender,
   send: typeof fetch = fetch,
   signal?: AbortSignal,
 ): Promise<{ status: 'sent' | 'failed' | 'unconfirmed'; error?: string }> {
+  if (config.provider === 'sendmail') return handOffToSendmail(message, config, send, signal);
   let response: Response;
   try {
     response = await send('https://api.resend.com/emails', {

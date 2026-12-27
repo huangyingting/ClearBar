@@ -79,14 +79,22 @@ server-clock freshness and MFA where required.
 ## Account email delivery
 
 Account mail uses the existing encrypted PostgreSQL outbox. Queuing returns
-`queued`, not `sent`. Enable sending only after configuring a verified Resend
-sender and its private API key:
+`queued`, not `sent`. On the webstack VM the worker hands each message to the
+vibewatch/sendmail send API, which queues it and sends it as
+`ClearBar <noreply@genisisiq.com>` from the VM's SPF-authorized address (SPF,
+DKIM and DMARC aligned). The outbox id is the idempotency key, so a retried
+hand-off never queues a second copy; the worker records `sent` once sendmail
+has accepted the message, and `docker logs sendmail-worker` shows the SMTP
+outcome:
 
 ```text
 ACCOUNT_MAIL_WORKFLOW_ENABLED=true
-RESEND_API_KEY=<private provider credential>
-ACCOUNT_MAIL_FROM=ClearBar <verified-sender@example.com>
+SENDMAIL_URL=http://172.30.0.1:10025
+SENDMAIL_TOKEN=<ClearBar client token; its SHA-256 is in sendmail's SEND_API_CLIENTS>
 ```
+
+Without `SENDMAIL_*`, configure a verified Resend sender and its private API
+key instead (`RESEND_API_KEY`, `ACCOUNT_MAIL_FROM`).
 
 Run `npm run account-mail:worker`, or enable the separately installed
 `interview-studio-account-mail-worker.service` after the exact-release migration
